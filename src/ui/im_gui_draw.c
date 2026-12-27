@@ -21,7 +21,7 @@ bool show_gui_theme_window = false;
 bool show_prefs_window = false;
 bool show_outliner_window = false;
 bool show_uv_viewer_window = false;
-bool show_file_browser_window = true;
+bool show_file_browser_window = false;
 bool show_axes_window = false;
 bool show_about_window = false;
 
