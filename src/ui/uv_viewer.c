@@ -59,7 +59,11 @@ static GLuint   uv_wire_vao             = 0;
 static GLuint   uv_wire_vbo             = 0;
 
 static int      uv_wire_cached_visual   = -1;
+static GLuint   uv_wire_cached_tex      = 0;
 static uint32_t uv_wire_vertices_count  = 0;
+
+static int      uv_cam_visual           = -1;
+static GLuint   uv_cam_tex              = 0;
 
 // Базовый видимый диапазон UV по вертикали при zoom = 1 (чтобы квадрат 0..1 помещался с небольшим запасом)
 #define UV_BASE_SPAN 1.25f
@@ -144,21 +148,11 @@ static void uv_init_gl_resources(void) {
     glUseProgram(uv_program);
     glUniform1i(glGetUniformLocation(uv_program, "texSampler"), 0);
 
-    // Статичный квадрат текстуры: позиция y = 1 - v (v=0 вверху), UV текстуры t = 1 - y (t=0 — верх DDS)
-    float quad_vertices[] = {
-        0.0f, 0.0f,   0.0f, 1.0f,
-        1.0f, 0.0f,   1.0f, 1.0f,
-        1.0f, 1.0f,   1.0f, 0.0f,
-        0.0f, 0.0f,   0.0f, 1.0f,
-        1.0f, 1.0f,   1.0f, 0.0f,
-        0.0f, 1.0f,   0.0f, 0.0f
-    };
-
+    // Динамический квад текстуры (размеры зависят от соотношения сторон текстуры)
     glGenVertexArrays(1, &uv_quad_vao);
     glGenBuffers(1, &uv_quad_vbo);
     glBindVertexArray(uv_quad_vao);
     glBindBuffer(GL_ARRAY_BUFFER, uv_quad_vbo);
-    glBufferData(GL_ARRAY_BUFFER, sizeof(quad_vertices), quad_vertices, GL_STATIC_DRAW);
     glEnableVertexAttribArray(0);
     glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 16, (void*)0);
     glEnableVertexAttribArray(1);
@@ -236,14 +230,15 @@ static void get_vertex_uv(OgfVerts * verts, uint32_t index, float * u, float * v
 
 }
 
-// Обновить буфер UV-рёбер для выбранного визуала (если он изменился)
-static void uv_update_wireframe(OgfChild * child, int visual_index) {
+// Обновить буфер UV-рёбер для выбранного визуала (если изменился визуал или его текстура)
+static void uv_update_wireframe(OgfChild * child, int visual_index, GLuint cur_tex, float rect_w, float rect_h) {
 
-    if (uv_wire_cached_visual == visual_index) {
+    if (uv_wire_cached_visual == visual_index && uv_wire_cached_tex == cur_tex) {
         return;
     }
 
     uv_wire_cached_visual  = -1;
+    uv_wire_cached_tex     = 0;
     uv_wire_vertices_count = 0;
 
     if (child == NULL || child->verts == NULL || child->indices == NULL || child->indices->count == 0) {
@@ -269,9 +264,9 @@ static void uv_update_wireframe(OgfChild * child, int visual_index) {
         for (int e = 0; e < 6; e++) {
             float u = 0.0f, v = 0.0f;
             get_vertex_uv(child->verts, edges[e], &u, &v);
-            // Координата v в OGF/DDS идёт сверху вниз, поэтому переворачиваем её в экранную ось Y (y = 1 - v)
-            line_uvs[write_idx++] = u;
-            line_uvs[write_idx++] = 1.0f - v;
+            // Перевод UV в плоскость текстуры с учётом её пропорций (v=0 сверху -> y = (1 - v) * rect_h)
+            line_uvs[write_idx++] = u * rect_w;
+            line_uvs[write_idx++] = (1.0f - v) * rect_h;
         }
 
     }
@@ -283,6 +278,7 @@ static void uv_update_wireframe(OgfChild * child, int visual_index) {
     free(line_uvs);
 
     uv_wire_cached_visual  = visual_index;
+    uv_wire_cached_tex     = cur_tex;
     uv_wire_vertices_count = write_idx / 2;
 
 }
@@ -342,15 +338,7 @@ static void uv_render_to_fbo(Application * app, int visual_index, int width, int
     OgfFile * ogf = (OgfFile*) app->file;
     OgfChild * child = &ogf->children[visual_index];
 
-    // Видимые границы UV-пространства (масштаб U и V одинаковый в пикселях — квадрат не искажается)
-    float visible_h = UV_BASE_SPAN / uv_zoom;
-    float visible_w = visible_h * ((float)width / (float)height);
-    float left   = uv_pan_u - visible_w * 0.5f;
-    float right  = uv_pan_u + visible_w * 0.5f;
-    float bottom = uv_pan_v - visible_h * 0.5f;
-    float top    = uv_pan_v + visible_h * 0.5f;
-
-    // Сохранить текущее состояние OpenGL
+    // Сохранить текущее состояние OpenGL (сначала переключимся на текстурный юнит 0, который используем)
     GLint prev_viewport[4];
     GLint prev_program, prev_fbo, prev_vao, prev_vbo, prev_tex, prev_active_tex;
     glGetIntegerv(GL_VIEWPORT, prev_viewport);
@@ -358,8 +346,42 @@ static void uv_render_to_fbo(Application * app, int visual_index, int width, int
     glGetIntegerv(GL_FRAMEBUFFER_BINDING, &prev_fbo);
     glGetIntegerv(GL_VERTEX_ARRAY_BINDING, &prev_vao);
     glGetIntegerv(GL_ARRAY_BUFFER_BINDING, &prev_vbo);
-    glGetIntegerv(GL_TEXTURE_BINDING_2D, &prev_tex);
     glGetIntegerv(GL_ACTIVE_TEXTURE, &prev_active_tex);
+    glActiveTexture(GL_TEXTURE0);
+    glGetIntegerv(GL_TEXTURE_BINDING_2D, &prev_tex);
+
+    // Получить пиксельные размеры текстуры уровня 0 и вычислить размеры её прямоугольника в плоскости вьюпорта
+    GLuint cur_tex = (render_ctx->textures != NULL) ? render_ctx->textures[visual_index] : 0;
+    GLint tex_px_w = 0, tex_px_h = 0;
+    if (cur_tex != 0) {
+        glBindTexture(GL_TEXTURE_2D, cur_tex);
+        glGetTexLevelParameteriv(GL_TEXTURE_2D, 0, GL_TEXTURE_WIDTH, &tex_px_w);
+        glGetTexLevelParameteriv(GL_TEXTURE_2D, 0, GL_TEXTURE_HEIGHT, &tex_px_h);
+    }
+
+    float rect_w = 1.0f, rect_h = 1.0f;
+    if (tex_px_w > 0 && tex_px_h > 0) {
+        float max_side = (tex_px_w > tex_px_h) ? (float)tex_px_w : (float)tex_px_h;
+        rect_w = (float)tex_px_w / max_side;
+        rect_h = (float)tex_px_h / max_side;
+    }
+
+    // При смене визуала или текстуры центрируем вид на прямоугольнике текстуры и сбрасываем масштаб
+    if (uv_cam_visual != visual_index || uv_cam_tex != cur_tex) {
+        uv_pan_u = rect_w * 0.5f;
+        uv_pan_v = rect_h * 0.5f;
+        uv_zoom  = 1.0f;
+        uv_cam_visual = visual_index;
+        uv_cam_tex    = cur_tex;
+    }
+
+    // Видимые границы вьюпорта (1 единица по X и 1 единица по Y имеют одинаковый размер в пикселях экрана)
+    float visible_h = UV_BASE_SPAN / uv_zoom;
+    float visible_w = visible_h * ((float)width / (float)height);
+    float left   = uv_pan_u - visible_w * 0.5f;
+    float right  = uv_pan_u + visible_w * 0.5f;
+    float bottom = uv_pan_v - visible_h * 0.5f;
+    float top    = uv_pan_v + visible_h * 0.5f;
 
     GLboolean depth_was_on   = glIsEnabled(GL_DEPTH_TEST);
     GLboolean cull_was_on    = glIsEnabled(GL_CULL_FACE);
@@ -383,39 +405,42 @@ static void uv_render_to_fbo(Application * app, int visual_index, int width, int
     glm_ortho(left, right, bottom, top, -1.0f, 1.0f, mvp);
     glUniformMatrix4fv(uv_mvp_loc, 1, GL_FALSE, (const GLfloat*)mvp);
 
-    // 1. Координатная сетка с ячейкой 1x1 (размер ячейки равен размеру текстуры 0..1), строго вне квадрата текстуры
-    int u_min = (int)ceilf(left);
-    int u_max = (int)floorf(right);
-    int v_min = (int)ceilf(bottom);
-    int v_max = (int)floorf(top);
+    // 1. Координатная сетка: размер ячейки равен размеру прямоугольника текстуры (rect_w x rect_h), вне этого прямоугольника
+    int u_min = (int)ceilf(left / rect_w);
+    int u_max = (int)floorf(right / rect_w);
+    int v_min = (int)ceilf(bottom / rect_h);
+    int v_max = (int)floorf(top / rect_h);
 
     // Верхний предел количества линий на случай сильного отдаления
     if (u_max - u_min > 2048) u_max = u_min + 2048;
     if (v_max - v_min > 2048) v_max = v_min + 2048;
 
-    size_t max_coords = (size_t)((u_max - u_min + 1) * 4 + (v_max - v_min + 1) * 4) * 2 + 64;
+    size_t u_count = (u_max >= u_min) ? (size_t)(u_max - u_min + 1) : 0;
+    size_t v_count = (v_max >= v_min) ? (size_t)(v_max - v_min + 1) : 0;
+
+    size_t max_coords = (u_count * 8 + v_count * 8) + 64;
     float * grid_coords = malloc(sizeof(float) * max_coords);
     size_t g = 0;
 
-    for (int u = u_min; u <= u_max; u++) {
-        float fu = (float)u;
-        if (u >= 0 && u <= 1) {
-            if (bottom < 0.0f) { grid_coords[g++] = fu; grid_coords[g++] = bottom; grid_coords[g++] = fu; grid_coords[g++] = 0.0f; }
-            if (top > 1.0f)    { grid_coords[g++] = fu; grid_coords[g++] = 1.0f;   grid_coords[g++] = fu; grid_coords[g++] = top; }
+    for (int k = u_min; k <= u_max; k++) {
+        float x = (float)k * rect_w;
+        if (x >= 0.0f && x <= rect_w) {
+            if (bottom < 0.0f) { grid_coords[g++] = x; grid_coords[g++] = bottom; grid_coords[g++] = x; grid_coords[g++] = 0.0f; }
+            if (top > rect_h)  { grid_coords[g++] = x; grid_coords[g++] = rect_h; grid_coords[g++] = x; grid_coords[g++] = top; }
         } else {
-            grid_coords[g++] = fu; grid_coords[g++] = bottom;
-            grid_coords[g++] = fu; grid_coords[g++] = top;
+            grid_coords[g++] = x; grid_coords[g++] = bottom;
+            grid_coords[g++] = x; grid_coords[g++] = top;
         }
     }
 
-    for (int v = v_min; v <= v_max; v++) {
-        float fv = (float)v;
-        if (v >= 0 && v <= 1) {
-            if (left < 0.0f)  { grid_coords[g++] = left; grid_coords[g++] = fv; grid_coords[g++] = 0.0f; grid_coords[g++] = fv; }
-            if (right > 1.0f) { grid_coords[g++] = 1.0f; grid_coords[g++] = fv; grid_coords[g++] = right; grid_coords[g++] = fv; }
+    for (int m = v_min; m <= v_max; m++) {
+        float y = (float)m * rect_h;
+        if (y >= 0.0f && y <= rect_h) {
+            if (left < 0.0f)    { grid_coords[g++] = left;   grid_coords[g++] = y; grid_coords[g++] = 0.0f;  grid_coords[g++] = y; }
+            if (right > rect_w) { grid_coords[g++] = rect_w; grid_coords[g++] = y; grid_coords[g++] = right; grid_coords[g++] = y; }
         } else {
-            grid_coords[g++] = left;  grid_coords[g++] = fv;
-            grid_coords[g++] = right; grid_coords[g++] = fv;
+            grid_coords[g++] = left;  grid_coords[g++] = y;
+            grid_coords[g++] = right; grid_coords[g++] = y;
         }
     }
 
@@ -423,29 +448,26 @@ static void uv_render_to_fbo(Application * app, int visual_index, int width, int
     uv_draw_lines(grid_coords, (uint32_t)g, grid_color);
     free(grid_coords);
 
-    // 2. Текстура выбранного визуала: в квадрате [0, 1] x [0, 1] или с повтором на всё видимое UV-поле
-    if (render_ctx->textures != NULL && render_ctx->textures[visual_index] != 0) {
-
-        GLuint tex = render_ctx->textures[visual_index];
+    // 2. Текстура выбранного визуала: в прямоугольнике своих пропорций (rect_w x rect_h) или с повтором на всё поле
+    if (cur_tex != 0) {
 
         glUniform1i(uv_use_texture_loc, 1);
-        glActiveTexture(GL_TEXTURE0);
-        glBindTexture(GL_TEXTURE_2D, tex);
+        glBindTexture(GL_TEXTURE_2D, cur_tex);
 
         if (uv_repeat) {
 
-            // Гарантировать режим повторения текстуры за пределами [0, 1]
+            // Гарантировать режим повторения текстуры за пределами прямоугольника
             glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
             glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
 
-            // Один квад на весь видимый диапазон: UV t = 1 - y, GL_REPEAT замощает текстуру с шагом 1x1
+            // Один квад на весь видимый диапазон: UV масштабированы под размер плитки (rect_w x rect_h)
             float repeat_quad[] = {
-                left,  bottom, left,  1.0f - bottom,
-                right, bottom, right, 1.0f - bottom,
-                right, top,    right, 1.0f - top,
-                left,  bottom, left,  1.0f - bottom,
-                right, top,    right, 1.0f - top,
-                left,  top,    left,  1.0f - top
+                left,  bottom, left / rect_w,  (rect_h - bottom) / rect_h,
+                right, bottom, right / rect_w, (rect_h - bottom) / rect_h,
+                right, top,    right / rect_w, (rect_h - top) / rect_h,
+                left,  bottom, left / rect_w,  (rect_h - bottom) / rect_h,
+                right, top,    right / rect_w, (rect_h - top) / rect_h,
+                left,  top,    left / rect_w,  (rect_h - top) / rect_h
             };
 
             glBindVertexArray(uv_repeat_vao);
@@ -455,25 +477,37 @@ static void uv_render_to_fbo(Application * app, int visual_index, int width, int
 
         } else {
 
+            // Прямоугольник с пропорциями текстуры — изображение не искажается
+            float base_quad[] = {
+                0.0f,   0.0f,   0.0f, 1.0f,
+                rect_w, 0.0f,   1.0f, 1.0f,
+                rect_w, rect_h, 1.0f, 0.0f,
+                0.0f,   0.0f,   0.0f, 1.0f,
+                rect_w, rect_h, 1.0f, 0.0f,
+                0.0f,   rect_h, 0.0f, 0.0f
+            };
+
             glBindVertexArray(uv_quad_vao);
+            glBindBuffer(GL_ARRAY_BUFFER, uv_quad_vbo);
+            glBufferData(GL_ARRAY_BUFFER, sizeof(base_quad), base_quad, GL_STREAM_DRAW);
             glDrawArrays(GL_TRIANGLES, 0, 6);
 
         }
 
     }
 
-    // Рамка квадрата 0..1 поверх текстуры и сетки, чтобы были видны границы единичного квадрата
+    // Рамка прямоугольника текстуры поверх текстуры и сетки
     const float border_coords[16] = {
-        0, 0, 1, 0,
-        1, 0, 1, 1,
-        1, 1, 0, 1,
-        0, 1, 0, 0
+        0.0f,   0.0f,   rect_w, 0.0f,
+        rect_w, 0.0f,   rect_w, rect_h,
+        rect_w, rect_h, 0.0f,   rect_h,
+        0.0f,   rect_h, 0.0f,   0.0f
     };
     const float border_color[3] = { 0.6f, 0.6f, 0.6f };
     uv_draw_lines(border_coords, 16, border_color);
 
-    // 3. UV-координаты (рёбра треугольников) только выбранного визуала
-    uv_update_wireframe(child, uv_selected_visual);
+    // 3. UV-координаты (рёбра треугольников) только выбранного визуала, в тех же пропорциях текстуры
+    uv_update_wireframe(child, uv_selected_visual, cur_tex, rect_w, rect_h);
 
     if (uv_wire_vertices_count > 0) {
         const float uv_color[3] = { 0.2f, 1.0f, 0.35f };
@@ -521,7 +555,10 @@ void clear_uv_viewer_gl_data(void) {
     uv_fbo_width = 0;
     uv_fbo_height = 0;
     uv_wire_cached_visual = -1;
+    uv_wire_cached_tex = 0;
     uv_wire_vertices_count = 0;
+    uv_cam_visual = -1;
+    uv_cam_tex = 0;
 
 }
 
