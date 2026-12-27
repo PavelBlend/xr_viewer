@@ -20,6 +20,7 @@ bool show_theme_window = true;
 bool show_gui_theme_window = true;
 bool show_prefs_window = true;
 bool show_outliner_window = false;
+bool show_uv_viewer_window = false;
 
 // Индекс выбранного child-визуала в окне Outliner (-1 — ничего не выбрано)
 int selected_child = -1;
@@ -27,6 +28,7 @@ int selected_child = -1;
 float menu_bar_height = 0.0f;
 
 #include "im_gui_draw_main_menu.c"
+#include "uv_viewer.c"
 
 void update_fps(Application* app) {
 
@@ -120,11 +122,16 @@ static void draw_gui_theme_color_row(const char* label, const char* id, ImVec4* 
     igTableSetColumnIndex(0);
     igText("%s", label);
     igTableSetColumnIndex(1);
-    igColorEdit3(
+    float col[3] = { color->x, color->y, color->z };
+    if (igColorEdit3(
         id,
-        &color->x,
+        col,
         ImGuiColorEditFlags_Float | ImGuiColorEditFlags_NoInputs | ImGuiColorEditFlags_NoLabel
-    );
+    )) {
+        color->x = col[0];
+        color->y = col[1];
+        color->z = col[2];
+    }
 
 }
 
@@ -774,6 +781,9 @@ void draw_ui(Application* app) {
 
     // Рисовать окно Outliner (список child-визуалов справа)
     draw_outliner(app);
+
+    // Рисовать плавающее окно UV Viewer
+    draw_uv_viewer(app);
 
     igRender();
     ImGui_ImplOpenGL3_RenderDrawData(igGetDrawData());

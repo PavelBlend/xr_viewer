@@ -3,6 +3,9 @@
 // Деинициализировать программу
 void deinit_app(Application * app) {
 
+    // Очистка ресурсов окна UV Viewer
+    clear_uv_viewer_gl_data();
+
     // Очистка буферов нормалей, тангенсов и битангенсов
     clear_vectors_gl_data(&app->overlay_ctx);
 

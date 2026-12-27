@@ -61,6 +61,10 @@ void draw_main_menu(Application* app) {
                 show_outliner_window = !show_outliner_window;
             }
 
+            if (igMenuItem_Bool("UV Viewer", "", show_uv_viewer_window, true)) {
+                show_uv_viewer_window = !show_uv_viewer_window;
+            }
+
             igEndMenu();
 
         }
