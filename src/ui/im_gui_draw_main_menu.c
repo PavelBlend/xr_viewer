@@ -82,6 +82,10 @@ void draw_main_menu(Application* app) {
                 show_file_browser_window = !show_file_browser_window;
             }
 
+            if (igMenuItem_Bool("Axes", "", show_axes_window, true)) {
+                show_axes_window = !show_axes_window;
+            }
+
             igEndMenu();
 
         }

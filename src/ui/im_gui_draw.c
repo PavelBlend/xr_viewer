@@ -22,6 +22,7 @@ bool show_prefs_window = true;
 bool show_outliner_window = false;
 bool show_uv_viewer_window = false;
 bool show_file_browser_window = true;
+bool show_axes_window = false;
 
 // Индекс выбранного child-визуала в окне Outliner (-1 — ничего не выбрано)
 int selected_child = -1;
@@ -32,6 +33,7 @@ float menu_bar_height = 0.0f;
 #include "..\prefs\prefs_utils.c"
 #include "uv_viewer.c"
 #include "file_browser.c"
+#include "axes_window.c"
 
 void update_fps(Application* app) {
 
@@ -483,48 +485,6 @@ void draw_ui(Application* app) {
             igTableSetColumnIndex(1);
             igCheckbox("##draw_bbox", &overlay_ctx->draw_bbox);
 
-            // Draw +X-Axis
-            igTableNextRow(0, 0.0f);
-            igTableSetColumnIndex(0);
-            igText("Draw +X-Axis:");
-            igTableSetColumnIndex(1);
-            igCheckbox("##draw_pos_x_axis", &overlay_ctx->draw_axis_x_pos);
-
-            // Draw -X-Axis
-            igTableNextRow(0, 0.0f);
-            igTableSetColumnIndex(0);
-            igText("Draw -X-Axis:");
-            igTableSetColumnIndex(1);
-            igCheckbox("##draw_neg_x_axis", &overlay_ctx->draw_axis_x_neg);
-
-            // Draw +Y-Axis
-            igTableNextRow(0, 0.0f);
-            igTableSetColumnIndex(0);
-            igText("Draw +Y-Axis:");
-            igTableSetColumnIndex(1);
-            igCheckbox("##draw_pos_y_axis", &overlay_ctx->draw_axis_y_pos);
-
-            // Draw -Y-Axis
-            igTableNextRow(0, 0.0f);
-            igTableSetColumnIndex(0);
-            igText("Draw -Y-Axis:");
-            igTableSetColumnIndex(1);
-            igCheckbox("##draw_neg_y_axis", &overlay_ctx->draw_axis_y_neg);
-
-            // Draw +Z-Axis
-            igTableNextRow(0, 0.0f);
-            igTableSetColumnIndex(0);
-            igText("Draw +Z-Axis:");
-            igTableSetColumnIndex(1);
-            igCheckbox("##draw_pos_z_axis", &overlay_ctx->draw_axis_z_pos);
-
-            // Draw -Z-Axis
-            igTableNextRow(0, 0.0f);
-            igTableSetColumnIndex(0);
-            igText("Draw -Z-Axis:");
-            igTableSetColumnIndex(1);
-            igCheckbox("##draw_neg_z_axis", &overlay_ctx->draw_axis_z_neg);
-
             // Navigation Center
             igTableNextRow(0, 0.0f);
             igTableSetColumnIndex(0);
@@ -675,72 +635,6 @@ void draw_ui(Application* app) {
                 ImGuiColorEditFlags_Float | ImGuiColorEditFlags_NoInputs | ImGuiColorEditFlags_NoLabel
             );
 
-            // +X-Axis Color
-            igTableNextRow(0, 0.0f);
-            igTableSetColumnIndex(0);
-            igText("+X-Axis Color:");
-            igTableSetColumnIndex(1);
-            igColorEdit3(
-                "+X-Axis Color",
-                render_ctx->x_axis_pos_color,
-                ImGuiColorEditFlags_Float | ImGuiColorEditFlags_NoInputs | ImGuiColorEditFlags_NoLabel
-            );
-
-            // -X-Axis Color
-            igTableNextRow(0, 0.0f);
-            igTableSetColumnIndex(0);
-            igText("-X-Axis Color:");
-            igTableSetColumnIndex(1);
-            igColorEdit3(
-                "-X-Axis Color",
-                render_ctx->x_axis_neg_color,
-                ImGuiColorEditFlags_Float | ImGuiColorEditFlags_NoInputs | ImGuiColorEditFlags_NoLabel
-            );
-
-            // +Y-Axis Color
-            igTableNextRow(0, 0.0f);
-            igTableSetColumnIndex(0);
-            igText("+Y-Axis Color:");
-            igTableSetColumnIndex(1);
-            igColorEdit3(
-                "+Y-Axis Color",
-                render_ctx->y_axis_pos_color,
-                ImGuiColorEditFlags_Float | ImGuiColorEditFlags_NoInputs | ImGuiColorEditFlags_NoLabel
-            );
-
-            // -Y-Axis Color
-            igTableNextRow(0, 0.0f);
-            igTableSetColumnIndex(0);
-            igText("-Y-Axis Color:");
-            igTableSetColumnIndex(1);
-            igColorEdit3(
-                "-Y-Axis Color",
-                render_ctx->y_axis_neg_color,
-                ImGuiColorEditFlags_Float | ImGuiColorEditFlags_NoInputs | ImGuiColorEditFlags_NoLabel
-            );
-
-            // +Z-Axis Color
-            igTableNextRow(0, 0.0f);
-            igTableSetColumnIndex(0);
-            igText("+Z-Axis Color:");
-            igTableSetColumnIndex(1);
-            igColorEdit3(
-                "+Z-Axis Color",
-                render_ctx->z_axis_pos_color,
-                ImGuiColorEditFlags_Float | ImGuiColorEditFlags_NoInputs | ImGuiColorEditFlags_NoLabel
-            );
-
-            // -Z-Axis Color
-            igTableNextRow(0, 0.0f);
-            igTableSetColumnIndex(0);
-            igText("-Z-Axis Color:");
-            igTableSetColumnIndex(1);
-            igColorEdit3(
-                "-Z-Axis Color",
-                render_ctx->z_axis_neg_color,
-                ImGuiColorEditFlags_Float | ImGuiColorEditFlags_NoInputs | ImGuiColorEditFlags_NoLabel
-            );
-
             // Закончить рисовать таблицу с параметрами
             igEndTable();
 
@@ -862,6 +756,9 @@ void draw_ui(Application* app) {
 
     // Рисовать плавающее окно File Browser
     draw_file_browser(app);
+
+    // Рисовать плавающее окно Axes
+    draw_axes_window(app);
 
     igRender();
     ImGui_ImplOpenGL3_RenderDrawData(igGetDrawData());
