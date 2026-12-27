@@ -13,9 +13,9 @@
 bool show_main_window = true;
 bool show_stats_window = true;
 bool show_shading_window = true;
-bool show_viewport_window = true;
+bool show_viewport_window = false;
 bool show_overlays_window = true;
-bool show_navigation_window = true;
+bool show_navigation_window = false;
 bool show_theme_window = true;
 bool show_gui_theme_window = true;
 bool show_prefs_window = false;
@@ -37,6 +37,8 @@ float menu_bar_height = 0.0f;
 #include "axes_window.c"
 #include "about_window.c"
 #include "preferences_window.c"
+#include "viewport_window.c"
+#include "navigation_window.c"
 
 void update_fps(Application* app) {
 
@@ -262,62 +264,6 @@ void draw_ui(Application* app) {
 
         }
 
-    }
-
-    // Рисовать окно с параметрами вьюпорта
-    if (igCollapsingHeader_BoolPtr("Viewport", &show_viewport_window, ImGuiTreeNodeFlags_DefaultOpen)) {
-
-        if (igBeginTable("ParamsTable", 2, ImGuiTableFlags_SizingStretchSame, (ImVec2){0,0}, 0)) {
-
-            igTableSetupColumn("Parameter", ImGuiTableColumnFlags_WidthStretch, 180.0f, 0);
-            igTableSetupColumn("Value",     ImGuiTableColumnFlags_WidthStretch, 180.0f, 0);
-
-            // FOV
-            igTableNextRow(0, 0.0f);
-            igTableSetColumnIndex(0);
-            igText("FOV:");
-            igTableSetColumnIndex(1);
-            igDragFloat("##fov", &fov, 0.5f, 10.0f, 120.0f, "%.1f", 0);
-
-            // Far Plane
-            igTableNextRow(0, 0.0f);
-            igTableSetColumnIndex(0);
-            igText("Far Plane:");
-            igTableSetColumnIndex(1);
-            igDragFloat("##far_plane", &far_plane, 0.5f, 1.0f, 100000.0f, "%.1f", 0);
-
-            // Near Plane
-            igTableNextRow(0, 0.0f);
-            igTableSetColumnIndex(0);
-            igText("Near Plane:");
-            igTableSetColumnIndex(1);
-            igDragFloat("##near_plane", &near_plane, 0.5f, 0.00001f, 1.0f, "%.4f", 0);
-
-            // V-Sync
-            igTableNextRow(0, 0.0f);
-            igTableSetColumnIndex(0);
-            igText("V-Sync:");
-            igTableSetColumnIndex(1);
-            igCheckbox("##vsync", &render_ctx->vsync);
-
-            // Cull Face
-            igTableNextRow(0, 0.0f);
-            igTableSetColumnIndex(0);
-            igText("Cull Face:");
-            igTableSetColumnIndex(1);
-            igCheckbox("##cull_face", &render_ctx->cull_face);
-
-            // Cull Edge
-            igTableNextRow(0, 0.0f);
-            igTableSetColumnIndex(0);
-            igText("Cull Edge:");
-            igTableSetColumnIndex(1);
-            igCheckbox("##cull_edge", &render_ctx->cull_edge);
-
-            // Закончить рисовать таблицу с параметрами
-            igEndTable();
-
-        }
     }
 
     // Рисовать окно с параметрами для шейдинга
@@ -612,62 +558,6 @@ void draw_ui(Application* app) {
     // Рисовать панель с цветами интерфейса ImGui
     draw_gui_theme_panel();
 
-    // Рисовать окно навигации
-    if (igCollapsingHeader_BoolPtr("Navigation", &show_navigation_window, ImGuiTreeNodeFlags_DefaultOpen)) {
-
-        if (igBeginTable("ParamsTable", 2, ImGuiTableFlags_SizingStretchSame, (ImVec2){0,0}, 0)) {
-
-            igTableSetupColumn("Parameter", ImGuiTableColumnFlags_WidthStretch, 180.0f, 0);
-            igTableSetupColumn("Value",     ImGuiTableColumnFlags_WidthStretch, 180.0f, 0);
-
-            // Pan X
-            igTableNextRow(0, 0.0f);
-            igTableSetColumnIndex(0);
-            igText("Pan X:");
-            igTableSetColumnIndex(1);
-            igDragFloat("##pan_x", &pan_x, 0.01f, -FLT_MAX, FLT_MAX, "%.4f", 0);
-
-            // Pan Y
-            igTableNextRow(0, 0.0f);
-            igTableSetColumnIndex(0);
-            igText("Pan Y:");
-            igTableSetColumnIndex(1);
-            igDragFloat("##pan_y", &pan_y, 0.01f, -FLT_MAX, FLT_MAX, "%.4f", 0);
-
-            // Pan Z
-            igTableNextRow(0, 0.0f);
-            igTableSetColumnIndex(0);
-            igText("Pan Z:");
-            igTableSetColumnIndex(1);
-            igDragFloat("##pan_z", &pan_z, 0.01f, -FLT_MAX, FLT_MAX, "%.4f", 0);
-
-            // Angle X
-            igTableNextRow(0, 0.0f);
-            igTableSetColumnIndex(0);
-            igText("Angle X:");
-            igTableSetColumnIndex(1);
-            igDragFloat("##camera_angle_x", &camera_angle_x, 0.01f, -FLT_MAX, FLT_MAX, "%.4f", 0);
-
-            // Angle Y
-            igTableNextRow(0, 0.0f);
-            igTableSetColumnIndex(0);
-            igText("Angle Y:");
-            igTableSetColumnIndex(1);
-            igDragFloat("##camera_angle_y", &camera_angle_y, 0.01f, -FLT_MAX, FLT_MAX, "%.4f", 0);
-
-            // Zoom
-            igTableNextRow(0, 0.0f);
-            igTableSetColumnIndex(0);
-            igText("Zoom:");
-            igTableSetColumnIndex(1);
-            igDragFloat("##zoom", &zoom, 0.01f, -FLT_MAX, FLT_MAX, "%.4f", 0);
-
-            // Закончить рисовать таблицу с параметрами
-            igEndTable();
-
-        }
-    }
-
     igEnd();
 
     // Рисовать окно Outliner (список child-визуалов справа)
@@ -687,6 +577,12 @@ void draw_ui(Application* app) {
 
     // Рисовать плавающее окно Preferences
     draw_preferences_window(app);
+
+    // Рисовать плавающее окно Viewport
+    draw_viewport_window(app);
+
+    // Рисовать плавающее окно Navigation
+    draw_navigation_window(app);
 
     igRender();
     ImGui_ImplOpenGL3_RenderDrawData(igGetDrawData());
