@@ -303,8 +303,8 @@ void draw_file_browser(Application * app) {
         igBeginChild_Str("##fb_list_frame", frame_avail, ImGuiChildFlags_Borders, ImGuiWindowFlags_None);
 
         // Первая строка (TableRowBg) светлее, вторая (TableRowBgAlt) темнее — далее чередуются
-        igPushStyleColor_Vec4(ImGuiCol_TableRowBg,    (ImVec4){0.34f, 0.34f, 0.34f, 1.0f});
-        igPushStyleColor_Vec4(ImGuiCol_TableRowBgAlt, (ImVec4){0.24f, 0.24f, 0.24f, 1.0f});
+        igPushStyleColor_Vec4(ImGuiCol_TableRowBg,    (ImVec4){0.50f, 0.50f, 0.50f, 1.0f});
+        igPushStyleColor_Vec4(ImGuiCol_TableRowBgAlt, (ImVec4){0.45f, 0.45f, 0.45f, 1.0f});
 
         if (igBeginTable("##fb_items_table", 1, ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingStretchSame, (ImVec2){0.0f, 0.0f}, 0)) {
 
