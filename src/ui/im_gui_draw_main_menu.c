@@ -78,6 +78,10 @@ void draw_main_menu(Application* app) {
                 show_uv_viewer_window = !show_uv_viewer_window;
             }
 
+            if (igMenuItem_Bool("File Browser", "", show_file_browser_window, true)) {
+                show_file_browser_window = !show_file_browser_window;
+            }
+
             igEndMenu();
 
         }

@@ -21,6 +21,7 @@ bool show_gui_theme_window = true;
 bool show_prefs_window = true;
 bool show_outliner_window = false;
 bool show_uv_viewer_window = false;
+bool show_file_browser_window = true;
 
 // Индекс выбранного child-визуала в окне Outliner (-1 — ничего не выбрано)
 int selected_child = -1;
@@ -30,6 +31,7 @@ float menu_bar_height = 0.0f;
 #include "im_gui_draw_main_menu.c"
 #include "..\prefs\prefs_utils.c"
 #include "uv_viewer.c"
+#include "file_browser.c"
 
 void update_fps(Application* app) {
 
@@ -803,6 +805,9 @@ void draw_ui(Application* app) {
 
     // Рисовать плавающее окно UV Viewer
     draw_uv_viewer(app);
+
+    // Рисовать плавающее окно File Browser
+    draw_file_browser(app);
 
     igRender();
     ImGui_ImplOpenGL3_RenderDrawData(igGetDrawData());
