@@ -34,6 +34,7 @@ static const char* uv_fs_source =
 
 // Состояние камеры 2D-вьюпорта и OpenGL-ресурсов UV Viewer
 static int      uv_selected_visual      = 0;
+static bool     uv_repeat               = false;  // Повторять текстуру за пределами квадрата 0..1
 static float    uv_zoom                 = 1.0f;   // Коэффициент масштабирования (1.0 — вписанный квадрат UV)
 static float    uv_pan_u                = 0.5f;   // U-координата в центре вьюпорта
 static float    uv_pan_v                = 0.5f;   // V-координата в центре вьюпорта
@@ -50,6 +51,8 @@ static int      uv_fbo_height           = 0;
 
 static GLuint   uv_quad_vao             = 0;
 static GLuint   uv_quad_vbo             = 0;
+static GLuint   uv_repeat_vao           = 0;
+static GLuint   uv_repeat_vbo           = 0;
 static GLuint   uv_grid_vao             = 0;
 static GLuint   uv_grid_vbo             = 0;
 static GLuint   uv_wire_vao             = 0;
@@ -156,6 +159,16 @@ static void uv_init_gl_resources(void) {
     glBindVertexArray(uv_quad_vao);
     glBindBuffer(GL_ARRAY_BUFFER, uv_quad_vbo);
     glBufferData(GL_ARRAY_BUFFER, sizeof(quad_vertices), quad_vertices, GL_STATIC_DRAW);
+    glEnableVertexAttribArray(0);
+    glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 16, (void*)0);
+    glEnableVertexAttribArray(1);
+    glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 16, (void*)8);
+
+    // Динамический квад для режима Repeat (покрывает весь видимый UV-диапазон)
+    glGenVertexArrays(1, &uv_repeat_vao);
+    glGenBuffers(1, &uv_repeat_vbo);
+    glBindVertexArray(uv_repeat_vao);
+    glBindBuffer(GL_ARRAY_BUFFER, uv_repeat_vbo);
     glEnableVertexAttribArray(0);
     glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 16, (void*)0);
     glEnableVertexAttribArray(1);
@@ -409,7 +422,7 @@ static void uv_render_to_fbo(Application * app, int visual_index, int width, int
     uv_draw_lines(grid_coords, (uint32_t)g, grid_color);
     free(grid_coords);
 
-    // 2. Текстура выбранного визуала строго в прямоугольнике [0, 1] x [0, 1]
+    // 2. Текстура выбранного визуала: в квадрате [0, 1] x [0, 1] или с повтором на всё видимое UV-поле
     if (render_ctx->textures != NULL && render_ctx->textures[visual_index] != 0) {
 
         GLuint tex = render_ctx->textures[visual_index];
@@ -418,20 +431,45 @@ static void uv_render_to_fbo(Application * app, int visual_index, int width, int
         glActiveTexture(GL_TEXTURE0);
         glBindTexture(GL_TEXTURE_2D, tex);
 
-        glBindVertexArray(uv_quad_vao);
-        glDrawArrays(GL_TRIANGLES, 0, 6);
+        if (uv_repeat) {
 
-        // Рамка квадрата 0..1 поверх текстуры, чтобы были видны границы
-        const float border_coords[16] = {
-            0, 0, 1, 0,
-            1, 0, 1, 1,
-            1, 1, 0, 1,
-            0, 1, 0, 0
-        };
-        const float border_color[3] = { 0.6f, 0.6f, 0.6f };
-        uv_draw_lines(border_coords, 16, border_color);
+            // Гарантировать режим повторения текстуры за пределами [0, 1]
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
+
+            // Один квад на весь видимый диапазон: UV совпадают с координатами, GL_REPEAT замощает текстуру с шагом 1x1
+            float repeat_quad[] = {
+                left,  bottom, left,  bottom,
+                right, bottom, right, bottom,
+                right, top,    right, top,
+                left,  bottom, left,  bottom,
+                right, top,    right, top,
+                left,  top,    left,  top
+            };
+
+            glBindVertexArray(uv_repeat_vao);
+            glBindBuffer(GL_ARRAY_BUFFER, uv_repeat_vbo);
+            glBufferData(GL_ARRAY_BUFFER, sizeof(repeat_quad), repeat_quad, GL_STREAM_DRAW);
+            glDrawArrays(GL_TRIANGLES, 0, 6);
+
+        } else {
+
+            glBindVertexArray(uv_quad_vao);
+            glDrawArrays(GL_TRIANGLES, 0, 6);
+
+        }
 
     }
+
+    // Рамка квадрата 0..1 поверх текстуры и сетки, чтобы были видны границы единичного квадрата
+    const float border_coords[16] = {
+        0, 0, 1, 0,
+        1, 0, 1, 1,
+        1, 1, 0, 1,
+        0, 1, 0, 0
+    };
+    const float border_color[3] = { 0.6f, 0.6f, 0.6f };
+    uv_draw_lines(border_coords, 16, border_color);
 
     // 3. UV-координаты (рёбра треугольников) только выбранного визуала
     uv_update_wireframe(child, uv_selected_visual);
@@ -468,10 +506,12 @@ void clear_uv_viewer_gl_data(void) {
     if (uv_fbo_tex) { glDeleteTextures(1, &uv_fbo_tex); uv_fbo_tex = 0; }
 
     if (uv_quad_vao)  { glDeleteVertexArrays(1, &uv_quad_vao); uv_quad_vao = 0; }
+    if (uv_repeat_vao){ glDeleteVertexArrays(1, &uv_repeat_vao); uv_repeat_vao = 0; }
     if (uv_grid_vao)  { glDeleteVertexArrays(1, &uv_grid_vao); uv_grid_vao = 0; }
     if (uv_wire_vao)  { glDeleteVertexArrays(1, &uv_wire_vao); uv_wire_vao = 0; }
 
     if (uv_quad_vbo)  { glDeleteBuffers(1, &uv_quad_vbo); uv_quad_vbo = 0; }
+    if (uv_repeat_vbo){ glDeleteBuffers(1, &uv_repeat_vbo); uv_repeat_vbo = 0; }
     if (uv_grid_vbo)  { glDeleteBuffers(1, &uv_grid_vbo); uv_grid_vbo = 0; }
     if (uv_wire_vbo)  { glDeleteBuffers(1, &uv_wire_vbo); uv_wire_vbo = 0; }
 
@@ -531,6 +571,9 @@ void draw_uv_viewer(Application * app) {
                     }
                     igEndCombo();
                 }
+
+                // Галочка повторения текстуры за пределами квадрата 0.0 - 1.0
+                igCheckbox("Repeat", &uv_repeat);
 
                 // Размер оставшейся области под OpenGL-вьюпорт
                 ImVec2 avail = igGetContentRegionAvail();
