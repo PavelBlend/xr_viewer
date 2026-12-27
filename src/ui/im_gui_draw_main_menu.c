@@ -45,6 +45,10 @@ void draw_main_menu(Application* app) {
                 show_theme_window = !show_theme_window;
             }
 
+            if (igMenuItem_Bool("GUI Theme", "", show_gui_theme_window, true)) {
+                show_gui_theme_window = !show_gui_theme_window;
+            }
+
             if (igMenuItem_Bool("Navigation", "", show_navigation_window, true)) {
                 show_navigation_window = !show_navigation_window;
             }
