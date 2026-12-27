@@ -423,17 +423,6 @@ void draw_ui(Application* app) {
                 generate_normals(app);
             }
 
-            // Normals Color
-            igTableNextRow(0, 0.0f);
-            igTableSetColumnIndex(0);
-            igText("Normals Color:");
-            igTableSetColumnIndex(1);
-            igColorEdit3(
-                "Normals Color",
-                render_ctx->normals_color,
-                ImGuiColorEditFlags_Float | ImGuiColorEditFlags_NoInputs | ImGuiColorEditFlags_NoLabel
-            );
-
             // Normal Width
             igTableNextRow(0, 0.0f);
             igTableSetColumnIndex(0);
@@ -457,17 +446,6 @@ void draw_ui(Application* app) {
                 generate_tangents(app);
             }
 
-            // Tangents Color
-            igTableNextRow(0, 0.0f);
-            igTableSetColumnIndex(0);
-            igText("Tangents Color:");
-            igTableSetColumnIndex(1);
-            igColorEdit3(
-                "Tangents Color",
-                render_ctx->tangents_color,
-                ImGuiColorEditFlags_Float | ImGuiColorEditFlags_NoInputs | ImGuiColorEditFlags_NoLabel
-            );
-
             // Tangent Width
             igTableNextRow(0, 0.0f);
             igTableSetColumnIndex(0);
@@ -490,17 +468,6 @@ void draw_ui(Application* app) {
             if (igDragFloat("##bitangent_length", &overlay_ctx->bitangent_length, 0.01f, 0.0f, 100.0f, "%.3f", 0)) {
                 generate_bitangents(app);
             }
-
-            // Bitangents Color
-            igTableNextRow(0, 0.0f);
-            igTableSetColumnIndex(0);
-            igText("Bitangents Color:");
-            igTableSetColumnIndex(1);
-            igColorEdit3(
-                "Bitangents Color",
-                render_ctx->bitangents_color,
-                ImGuiColorEditFlags_Float | ImGuiColorEditFlags_NoInputs | ImGuiColorEditFlags_NoLabel
-            );
 
             // Bitangent Width
             igTableNextRow(0, 0.0f);
@@ -640,6 +607,39 @@ void draw_ui(Application* app) {
             igColorEdit3(
                 "Points Color",
                 render_ctx->points_color,
+                ImGuiColorEditFlags_Float | ImGuiColorEditFlags_NoInputs | ImGuiColorEditFlags_NoLabel
+            );
+
+            // Normals Color
+            igTableNextRow(0, 0.0f);
+            igTableSetColumnIndex(0);
+            igText("Normals Color:");
+            igTableSetColumnIndex(1);
+            igColorEdit3(
+                "Normals Color",
+                render_ctx->normals_color,
+                ImGuiColorEditFlags_Float | ImGuiColorEditFlags_NoInputs | ImGuiColorEditFlags_NoLabel
+            );
+
+            // Tangents Color
+            igTableNextRow(0, 0.0f);
+            igTableSetColumnIndex(0);
+            igText("Tangents Color:");
+            igTableSetColumnIndex(1);
+            igColorEdit3(
+                "Tangents Color",
+                render_ctx->tangents_color,
+                ImGuiColorEditFlags_Float | ImGuiColorEditFlags_NoInputs | ImGuiColorEditFlags_NoLabel
+            );
+
+            // Bitangents Color
+            igTableNextRow(0, 0.0f);
+            igTableSetColumnIndex(0);
+            igText("Bitangents Color:");
+            igTableSetColumnIndex(1);
+            igColorEdit3(
+                "Bitangents Color",
+                render_ctx->bitangents_color,
                 ImGuiColorEditFlags_Float | ImGuiColorEditFlags_NoInputs | ImGuiColorEditFlags_NoLabel
             );
 
