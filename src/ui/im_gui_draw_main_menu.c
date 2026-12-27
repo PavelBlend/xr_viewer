@@ -90,6 +90,10 @@ void draw_main_menu(Application* app) {
                 show_about_window = !show_about_window;
             }
 
+            if (igMenuItem_Bool("Spreadsheet", "", show_spreadsheet_window, true)) {
+                show_spreadsheet_window = !show_spreadsheet_window;
+            }
+
             igEndMenu();
 
         }

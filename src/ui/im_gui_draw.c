@@ -24,6 +24,7 @@ bool show_uv_viewer_window = false;
 bool show_file_browser_window = false;
 bool show_axes_window = false;
 bool show_about_window = false;
+bool show_spreadsheet_window = false;
 
 // Индекс выбранного child-визуала в окне Outliner (-1 — ничего не выбрано)
 int selected_child = -1;
@@ -44,6 +45,7 @@ float menu_bar_height = 0.0f;
 #include "overlays_window.c"
 #include "theme_window.c"
 #include "gui_theme_window.c"
+#include "spreadsheet_window.c"
 
 void update_fps(Application* app) {
 
@@ -179,6 +181,9 @@ void draw_ui(Application* app) {
 
     // Рисовать плавающее окно GUI Theme
     draw_gui_theme_window();
+
+    // Рисовать плавающее окно Spreadsheet
+    draw_spreadsheet_window(app);
 
     igRender();
     ImGui_ImplOpenGL3_RenderDrawData(igGetDrawData());
