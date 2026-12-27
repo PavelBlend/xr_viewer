@@ -230,9 +230,11 @@ static void fb_clear_selection(void) {
     fb_selected_folder[0] = '\0';
 }
 
-// Перейти в родительскую папку (а выше корня диска — к списку дисков), как кнопка Preview Folder
-static void fb_go_preview_folder(void) {
-    // При смене каталога выделение сбрасывается
+// Перейти в родительскую папку (а выше корня диска — к списку дисков), как кнопка Preview Folder.
+// В родительской папке выделяется папка, из которой совершён переход.
+// Возвращает true, если выделена дочерняя папка (для прокрутки списка к ней).
+static bool fb_go_preview_folder(void) {
+    // При смене каталога выделение файла сбрасывается
     fb_clear_selection();
 
     if (!fb_at_drives_root) {
@@ -252,15 +254,27 @@ static void fb_go_preview_folder(void) {
         } else {
             char * sep = strrchr(tmp, '\\');
             if (sep != NULL) {
+                // Имя папки, из которой выходим — часть пути после последнего '\'.
+                // Копируем его ДО записи '\0' в sep[1], иначе первый символ имени будет затёрт.
+                char child_name[512];
+                strncpy(child_name, sep + 1, sizeof(child_name) - 1);
+                child_name[sizeof(child_name) - 1] = '\0';
+
                 sep[1] = '\0';
                 strncpy(fb_current_dir, tmp, sizeof(fb_current_dir) - 1);
                 fb_current_dir[sizeof(fb_current_dir) - 1] = '\0';
+
+                strncpy(fb_selected_folder, child_name, sizeof(fb_selected_folder) - 1);
+                fb_selected_folder[sizeof(fb_selected_folder) - 1] = '\0';
+                return true;
             } else {
                 fb_at_drives_root = true;
                 fb_current_dir[0] = '\0';
             }
         }
     }
+
+    return false;
 }
 
 // Зайти в подпапку текущего каталога по её имени (как при клике ЛКМ по папке)
@@ -335,6 +349,8 @@ void draw_file_browser(Application * app) {
     igSetNextWindowSize((ImVec2){520.0f, 600.0f}, ImGuiCond_FirstUseEver);
     igSetNextWindowPos((ImVec2){220.0f, 60.0f}, ImGuiCond_FirstUseEver, (ImVec2){0.0f, 0.0f});
 
+    bool fb_scroll_to_selected = false;
+
     if (igBegin("File Browser", &show_file_browser_window, ImGuiWindowFlags_None)) {
 
         // Строка текущего пути под кнопкой — приглушённым цветом, чтобы визуально отличалась как второстепенная
@@ -352,12 +368,16 @@ void draw_file_browser(Application * app) {
 
         // Верхняя кнопка перехода в родительскую папку (а выше корня диска — к списку дисков)
         if (igButton("Preview Folder", (ImVec2){0.0f, 0.0f})) {
-            fb_go_preview_folder();
+            if (fb_go_preview_folder()) {
+                fb_scroll_to_selected = true;
+            }
         }
 
         // Backspace — то же, что и кнопка Preview Folder
         if (!igGetIO_Nil()->WantTextInput && igIsKeyPressed_Bool(ImGuiKey_Backspace, false)) {
-            fb_go_preview_folder();
+            if (fb_go_preview_folder()) {
+                fb_scroll_to_selected = true;
+            }
         }
 
         fb_load_icons_once(app);
@@ -460,7 +480,6 @@ void draw_file_browser(Application * app) {
 
             // Стрелки вверх/вниз перемещают выделение по общему списку (папки, затем файлы):
             // на папке — только выделяют её, на файле — выделяют и сразу открывают его
-            bool fb_scroll_to_selected = false;
             int total_count = folders.count + files.count;
             if (!igGetIO_Nil()->WantTextInput && total_count > 0) {
                 bool key_up   = igIsKeyPressed_Bool(ImGuiKey_UpArrow, true);
