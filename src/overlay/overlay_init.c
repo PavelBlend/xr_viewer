@@ -16,6 +16,11 @@ void init_overlay_buffs(Application * app) {
     app->overlay_ctx.nav_index_buffers  = NULL;
     app->overlay_ctx.nav_indices_count  = NULL;
 
+    app->overlay_ctx.normals_vao            = NULL;
+    app->overlay_ctx.normals_vertex_buffers = NULL;
+    app->overlay_ctx.normals_vertices_count = NULL;
+    app->overlay_ctx.normals_children_count = 0;
+
 }
 
 // Инициализировать наложения

@@ -3,6 +3,9 @@
 // Деинициализировать программу
 void deinit_app(Application * app) {
 
+    // Очистка буферов нормалей
+    clear_normals_gl_data(&app->overlay_ctx);
+
     // Очистка OpenGL данных
     clear_gl_data(&app->render_ctx);
 

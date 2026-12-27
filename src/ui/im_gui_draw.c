@@ -397,6 +397,40 @@ void draw_ui(Application* app) {
             igTableSetColumnIndex(1);
             igCheckbox("##draw_points", &overlay_ctx->draw_points);
 
+            // Normals
+            igTableNextRow(0, 0.0f);
+            igTableSetColumnIndex(0);
+            igText("Normals:");
+            igTableSetColumnIndex(1);
+            igCheckbox("##draw_normals", &overlay_ctx->draw_normals);
+
+            // Normal Length
+            igTableNextRow(0, 0.0f);
+            igTableSetColumnIndex(0);
+            igText("Normal Length:");
+            igTableSetColumnIndex(1);
+            if (igDragFloat("##normal_length", &overlay_ctx->normal_length, 0.01f, 0.0f, 100.0f, "%.3f", 0)) {
+                generate_normals(app);
+            }
+
+            // Normals Color
+            igTableNextRow(0, 0.0f);
+            igTableSetColumnIndex(0);
+            igText("Normals Color:");
+            igTableSetColumnIndex(1);
+            igColorEdit3(
+                "Normals Color",
+                render_ctx->normals_color,
+                ImGuiColorEditFlags_Float | ImGuiColorEditFlags_NoInputs | ImGuiColorEditFlags_NoLabel
+            );
+
+            // Normal Width
+            igTableNextRow(0, 0.0f);
+            igTableSetColumnIndex(0);
+            igText("Normal Width:");
+            igTableSetColumnIndex(1);
+            igDragFloat("##normal_width", &overlay_ctx->normal_width, 0.1f, 1.0f, 10.0f, "%.1f", 0);
+
             // Draw B-Box
             igTableNextRow(0, 0.0f);
             igTableSetColumnIndex(0);

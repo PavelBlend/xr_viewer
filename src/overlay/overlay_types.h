@@ -13,6 +13,11 @@ typedef struct OverlayContext {
     uint32_t*   bbox_indices_count;
     uint32_t    bbox_children_count;
 
+    GLuint*     normals_vao;
+    GLuint*     normals_vertex_buffers;
+    uint32_t*   normals_vertices_count;
+    uint32_t    normals_children_count;
+
     GLuint*     vao_nav;
     GLuint*     nav_vertex_buffers;
     GLuint*     nav_index_buffers;
@@ -23,10 +28,13 @@ typedef struct OverlayContext {
 
     float       point_size;     // размер точек
     float       edge_width;     // Толщина линий сетки
+    float       normal_length;  // Длина линии нормали
+    float       normal_width;   // Толщина линии нормали
 
     bool draw_faces;
     bool draw_edges;
     bool draw_points;
+    bool draw_normals;
     bool draw_bbox;
     bool draw_grid;
     bool draw_axis_x;

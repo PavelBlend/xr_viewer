@@ -7,6 +7,7 @@
 #include "..\render\rend_faces.c"
 #include "..\render\rend_edges.c"
 #include "..\render\rend_points.c"
+#include "..\render\rend_normals.c"
 #include "..\render\rend_bbox.c"
 #include "..\render\rend_nav_center.c"
 #include "..\render\rend_grid.c"
@@ -43,6 +44,9 @@ void display_draw(GLFWwindow* window_glfw, Application* app) {
 
     // Отрисовка точек
     render_points(render_ctx, overlay_ctx);
+
+    // Отрисовка нормалей вершин
+    render_normals(render_ctx, overlay_ctx);
 
     // Отрисовка bbox
     render_bbox(render_ctx, overlay_ctx);

@@ -5,6 +5,7 @@
 #include "overlay_const.h"
 
 #include "overlay_bbox.c"
+#include "overlay_normals.c"
 #include "overlay_coord_lines.c"
 #include "overlay_axis.c"
 

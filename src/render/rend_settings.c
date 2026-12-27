@@ -42,6 +42,11 @@ void set_render_settings(Application * app) {
     render_ctx->points_color[1] = 0.8f;
     render_ctx->points_color[2] = 0.8f;
 
+    // Установить цвет нормалей вершин
+    render_ctx->normals_color[0] = 1.0f;
+    render_ctx->normals_color[1] = 0.85f;
+    render_ctx->normals_color[2] = 0.1f;
+
     // Установить цвет координатной сетки
     render_ctx->grid_color[0] = 0.45f;
     render_ctx->grid_color[1] = 0.45f;

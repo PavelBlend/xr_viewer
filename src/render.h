@@ -14,6 +14,9 @@ typedef struct RenderContext {
     // Цвет точек меша
     float points_color[3];
 
+    // Цвет нормалей вершин
+    float normals_color[3];
+
     // Цвет координатной сетки
     float grid_color[3];
 

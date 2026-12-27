@@ -18,6 +18,12 @@ void set_overlay_settings(Application * app) {
     // Толщина линий рёбер
     overlay_ctx->edge_width     = 1.0f;
 
+    // Длина линий нормалей
+    overlay_ctx->normal_length  = 0.1f;
+
+    // Толщина линий нормалей
+    overlay_ctx->normal_width   = 1.0f;
+
     // Отображать полигоны
     overlay_ctx->draw_faces     = true;
 
@@ -26,6 +32,9 @@ void set_overlay_settings(Application * app) {
 
     // Отображать точки
     overlay_ctx->draw_points    = false;
+
+    // Отображать нормали вершин
+    overlay_ctx->draw_normals   = false;
 
     // Отображать ограничивающие коробки
     overlay_ctx->draw_bbox      = false;
