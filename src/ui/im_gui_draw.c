@@ -76,18 +76,18 @@ void draw_outliner(Application* app) {
     // Получить указатель на главный вьюпорт
     ImGuiViewport* viewport = igGetMainViewport();
 
-    // Ширина окна
+    // Ширина окна по умолчанию
     const float outliner_width = 250.0f;
 
-    // Установить позицию окна (справа)
+    // Начальная позиция окна (справа) — далее пользователь может свободно перемещать окно
     ImVec2 pivot = {0.0f, 0.0f};
-    igSetNextWindowPos((ImVec2){viewport->WorkSize.x - outliner_width, menu_bar_height}, ImGuiCond_Always, pivot);
+    igSetNextWindowPos((ImVec2){viewport->WorkSize.x - outliner_width - 20.0f, menu_bar_height + 20.0f}, ImGuiCond_FirstUseEver, pivot);
 
-    // Установить размер окна
-    igSetNextWindowSize((ImVec2){outliner_width, viewport->WorkSize.y}, ImGuiCond_Always);
+    // Начальный размер окна — далее размер можно менять за края
+    igSetNextWindowSize((ImVec2){outliner_width, 500.0f}, ImGuiCond_FirstUseEver);
 
-    // Окно закрывается крестиком в заголовке
-    igBegin("Outliner", &show_outliner_window, ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoCollapse);
+    // Окно можно перемещать, менять его размер и закрывать крестиком
+    igBegin("Outliner", &show_outliner_window, ImGuiWindowFlags_None);
 
     if (app->file_type == FILE_OGF && app->file != NULL) {
 
