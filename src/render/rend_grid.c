@@ -1,12 +1,15 @@
 #pragma once
 
 // Нарисовать одну половину оси (2 индекса, начиная с first_index):
-// со своим цветом, если она включена, либо цветом сетки, если она выключена, но включена сетка
+// со своим цветом, если она включена. Для X и Z при выключенной галочке рисуется цветом сетки
+// (так как центральные линии сетки в этих местах пропущены), для вертикальной оси Y замены сеткой нет.
 static void render_axis_side(RenderContext * render_ctx, OverlayContext * overlay_ctx, uint32_t axis, uint32_t first_index, bool draw_side, const float * color) {
+    bool is_y_axis = (axis == 1);
+
     if (draw_side) {
         glLineWidth(1.5f);
         glUniform3f(render_ctx->solidColorLoc, color[0], color[1], color[2]);
-    } else if (overlay_ctx->draw_grid) {
+    } else if (!is_y_axis && overlay_ctx->draw_grid) {
         glLineWidth(1.0f);
         glUniform3f(render_ctx->solidColorLoc, render_ctx->grid_color[0], render_ctx->grid_color[1], render_ctx->grid_color[2]);
     } else {
