@@ -483,26 +483,47 @@ void draw_ui(Application* app) {
             igTableSetColumnIndex(1);
             igCheckbox("##draw_bbox", &overlay_ctx->draw_bbox);
 
-            // Draw X-Axis
+            // Draw +X-Axis
             igTableNextRow(0, 0.0f);
             igTableSetColumnIndex(0);
-            igText("Draw X-Axis:");
+            igText("Draw +X-Axis:");
             igTableSetColumnIndex(1);
-            igCheckbox("##draw_x_axis", &overlay_ctx->draw_axis_x);
+            igCheckbox("##draw_pos_x_axis", &overlay_ctx->draw_axis_x_pos);
 
-            // Draw Y-Axis
+            // Draw -X-Axis
             igTableNextRow(0, 0.0f);
             igTableSetColumnIndex(0);
-            igText("Draw Y-Axis:");
+            igText("Draw -X-Axis:");
             igTableSetColumnIndex(1);
-            igCheckbox("##draw_y_axis", &overlay_ctx->draw_axis_y);
+            igCheckbox("##draw_neg_x_axis", &overlay_ctx->draw_axis_x_neg);
 
-            // Draw Z-Axis
+            // Draw +Y-Axis
             igTableNextRow(0, 0.0f);
             igTableSetColumnIndex(0);
-            igText("Draw Z-Axis:");
+            igText("Draw +Y-Axis:");
             igTableSetColumnIndex(1);
-            igCheckbox("##draw_z_axis", &overlay_ctx->draw_axis_z);
+            igCheckbox("##draw_pos_y_axis", &overlay_ctx->draw_axis_y_pos);
+
+            // Draw -Y-Axis
+            igTableNextRow(0, 0.0f);
+            igTableSetColumnIndex(0);
+            igText("Draw -Y-Axis:");
+            igTableSetColumnIndex(1);
+            igCheckbox("##draw_neg_y_axis", &overlay_ctx->draw_axis_y_neg);
+
+            // Draw +Z-Axis
+            igTableNextRow(0, 0.0f);
+            igTableSetColumnIndex(0);
+            igText("Draw +Z-Axis:");
+            igTableSetColumnIndex(1);
+            igCheckbox("##draw_pos_z_axis", &overlay_ctx->draw_axis_z_pos);
+
+            // Draw -Z-Axis
+            igTableNextRow(0, 0.0f);
+            igTableSetColumnIndex(0);
+            igText("Draw -Z-Axis:");
+            igTableSetColumnIndex(1);
+            igCheckbox("##draw_neg_z_axis", &overlay_ctx->draw_axis_z_neg);
 
             // Navigation Center
             igTableNextRow(0, 0.0f);

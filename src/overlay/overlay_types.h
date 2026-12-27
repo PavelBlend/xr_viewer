@@ -53,9 +53,12 @@ typedef struct OverlayContext {
     bool draw_bitangents;
     bool draw_bbox;
     bool draw_grid;
-    bool draw_axis_x;
-    bool draw_axis_y;
-    bool draw_axis_z;
+    bool draw_axis_x_pos;
+    bool draw_axis_x_neg;
+    bool draw_axis_y_pos;
+    bool draw_axis_y_neg;
+    bool draw_axis_z_pos;
+    bool draw_axis_z_neg;
     bool draw_navigation_center;
 
 } OverlayContext;

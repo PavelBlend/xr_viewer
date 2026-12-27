@@ -52,10 +52,13 @@ void set_overlay_settings(Application * app) {
     // Отображать координатную сетку
     overlay_ctx->draw_grid      = true;
 
-    // Отображать оси X/Y/Z
-    overlay_ctx->draw_axis_x    = true;
-    overlay_ctx->draw_axis_y    = true;
-    overlay_ctx->draw_axis_z    = true;
+    // Отображать положительные и отрицательные части осей X/Y/Z
+    overlay_ctx->draw_axis_x_pos = true;
+    overlay_ctx->draw_axis_x_neg = true;
+    overlay_ctx->draw_axis_y_pos = true;
+    overlay_ctx->draw_axis_y_neg = true;
+    overlay_ctx->draw_axis_z_pos = true;
+    overlay_ctx->draw_axis_z_neg = true;
 
     // Отображать центр навигации
     overlay_ctx->draw_navigation_center    = false;
