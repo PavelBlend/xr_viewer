@@ -240,6 +240,9 @@ target_link_libraries(xr_viewer PRIVATE
     opengl32
     gdi32
     cimgui
+    ole32
+    uuid
+    shell32
 )
 
 # пути к dll файлам

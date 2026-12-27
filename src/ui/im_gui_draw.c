@@ -28,6 +28,7 @@ int selected_child = -1;
 float menu_bar_height = 0.0f;
 
 #include "im_gui_draw_main_menu.c"
+#include "..\prefs\prefs_utils.c"
 #include "uv_viewer.c"
 
 void update_fps(Application* app) {
@@ -762,7 +763,16 @@ void draw_ui(Application* app) {
             igTableSetColumnIndex(0);
             igText("Textures Folder:");
             igTableSetColumnIndex(1);
-            igText("\"%s\"", app->prefs.tex_folder);
+            if (app->prefs.tex_folder != NULL && app->prefs.tex_folder[0] != '\0') {
+                igTextWrapped("\"%s\"", app->prefs.tex_folder);
+            } else {
+                igText("(not selected)");
+            }
+            if (igButton("Browse...##tex_folder_browse", (ImVec2){-1.0f, 0.0f})) {
+                if (browse_textures_folder(app)) {
+                    reload_textures(app);
+                }
+            }
 
             // Textures Extension
             igTableNextRow(0, 0.0f);

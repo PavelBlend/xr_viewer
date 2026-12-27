@@ -18,8 +18,9 @@ Application create_app(int argc, char* argv[]) {
     // Вычислить абсолютный путь к exe файлу программы
     get_exe_dir(&app);
 
-    // Установить настройки по-умолчанию
-    app.prefs.tex_folder = "T:\\";
+    // Установить настройки по-умолчанию (папка текстур задаётся пользователем через диалог выбора)
+    app.prefs.tex_folder = (char*)malloc(1);
+    app.prefs.tex_folder[0] = '\0';
     app.prefs.tex_ext    = ".dds";
 
     // Установить открытый файл по-умолчанию (пустой файл)
@@ -51,5 +52,11 @@ void free_mem(Application * app) {
     // Освободить память данных файла
     free_file_data(app->file_data);
     app->file_data = NULL;
+
+    // Освободить строку пути к папке текстур
+    if (app->prefs.tex_folder != NULL) {
+        free(app->prefs.tex_folder);
+        app->prefs.tex_folder = NULL;
+    }
 
 }
