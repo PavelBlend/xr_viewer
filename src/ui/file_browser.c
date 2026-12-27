@@ -86,8 +86,7 @@ static void fb_draw_icon(ImVec2 item_pos, GLuint tex_id, bool is_folder) {
 
     ImDrawList * draw_list = igGetWindowDrawList();
 
-    float pad = 2.0f;
-    ImVec2 p_min = { item_pos.x + 3.0f, item_pos.y + pad };
+    ImVec2 p_min = { item_pos.x + 3.0f, item_pos.y - 2.0f };
     ImVec2 p_max = { p_min.x + FB_ICON_SIZE, p_min.y + FB_ICON_SIZE };
 
     if (tex_id != 0) {
