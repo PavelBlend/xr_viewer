@@ -26,10 +26,13 @@ typedef struct RenderContext {
     // Цвет координатной сетки
     float grid_color[3];
 
-    // Цвет осей
-    float x_axis_color[3];
-    float y_axis_color[3];
-    float z_axis_color[3];
+    // Цвета положительных и отрицательных направлений осей
+    float x_axis_pos_color[3];
+    float x_axis_neg_color[3];
+    float y_axis_pos_color[3];
+    float y_axis_neg_color[3];
+    float z_axis_pos_color[3];
+    float z_axis_neg_color[3];
 
     // Цвета мешей
     float * meshes_color;

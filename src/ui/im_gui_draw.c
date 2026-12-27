@@ -654,36 +654,69 @@ void draw_ui(Application* app) {
                 ImGuiColorEditFlags_Float | ImGuiColorEditFlags_NoInputs | ImGuiColorEditFlags_NoLabel
             );
 
-            // X-Axis Color
+            // +X-Axis Color
             igTableNextRow(0, 0.0f);
             igTableSetColumnIndex(0);
-            igText("X-Axis Color:");
+            igText("+X-Axis Color:");
             igTableSetColumnIndex(1);
             igColorEdit3(
-                "X-Axis Color",
-                render_ctx->x_axis_color,
+                "+X-Axis Color",
+                render_ctx->x_axis_pos_color,
                 ImGuiColorEditFlags_Float | ImGuiColorEditFlags_NoInputs | ImGuiColorEditFlags_NoLabel
             );
 
-            // Y-Axis Color
+            // -X-Axis Color
             igTableNextRow(0, 0.0f);
             igTableSetColumnIndex(0);
-            igText("Y-Axis Color:");
+            igText("-X-Axis Color:");
             igTableSetColumnIndex(1);
             igColorEdit3(
-                "Y-Axis Color",
-                render_ctx->y_axis_color,
+                "-X-Axis Color",
+                render_ctx->x_axis_neg_color,
                 ImGuiColorEditFlags_Float | ImGuiColorEditFlags_NoInputs | ImGuiColorEditFlags_NoLabel
             );
 
-            // Z-Axis Color
+            // +Y-Axis Color
             igTableNextRow(0, 0.0f);
             igTableSetColumnIndex(0);
-            igText("Z-Axis Color:");
+            igText("+Y-Axis Color:");
             igTableSetColumnIndex(1);
             igColorEdit3(
-                "Z-Axis Color",
-                render_ctx->z_axis_color,
+                "+Y-Axis Color",
+                render_ctx->y_axis_pos_color,
+                ImGuiColorEditFlags_Float | ImGuiColorEditFlags_NoInputs | ImGuiColorEditFlags_NoLabel
+            );
+
+            // -Y-Axis Color
+            igTableNextRow(0, 0.0f);
+            igTableSetColumnIndex(0);
+            igText("-Y-Axis Color:");
+            igTableSetColumnIndex(1);
+            igColorEdit3(
+                "-Y-Axis Color",
+                render_ctx->y_axis_neg_color,
+                ImGuiColorEditFlags_Float | ImGuiColorEditFlags_NoInputs | ImGuiColorEditFlags_NoLabel
+            );
+
+            // +Z-Axis Color
+            igTableNextRow(0, 0.0f);
+            igTableSetColumnIndex(0);
+            igText("+Z-Axis Color:");
+            igTableSetColumnIndex(1);
+            igColorEdit3(
+                "+Z-Axis Color",
+                render_ctx->z_axis_pos_color,
+                ImGuiColorEditFlags_Float | ImGuiColorEditFlags_NoInputs | ImGuiColorEditFlags_NoLabel
+            );
+
+            // -Z-Axis Color
+            igTableNextRow(0, 0.0f);
+            igTableSetColumnIndex(0);
+            igText("-Z-Axis Color:");
+            igTableSetColumnIndex(1);
+            igColorEdit3(
+                "-Z-Axis Color",
+                render_ctx->z_axis_neg_color,
                 ImGuiColorEditFlags_Float | ImGuiColorEditFlags_NoInputs | ImGuiColorEditFlags_NoLabel
             );
 

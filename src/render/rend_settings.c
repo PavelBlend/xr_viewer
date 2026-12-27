@@ -62,20 +62,32 @@ void set_render_settings(Application * app) {
     render_ctx->grid_color[1] = 0.45f;
     render_ctx->grid_color[2] = 0.45f;
 
-    // Установить цвет оси X
-    render_ctx->x_axis_color[0] = 0.5f;
-    render_ctx->x_axis_color[1] = 0.0f;
-    render_ctx->x_axis_color[2] = 0.0f;
+    // Установить цвета положительного (ярче, 0.6) и отрицательного (темнее, 0.3) направлений оси X
+    render_ctx->x_axis_pos_color[0] = 0.6f;
+    render_ctx->x_axis_pos_color[1] = 0.0f;
+    render_ctx->x_axis_pos_color[2] = 0.0f;
 
-    // Установить цвет оси Y
-    render_ctx->y_axis_color[0] = 0.0f;
-    render_ctx->y_axis_color[1] = 0.5f;
-    render_ctx->y_axis_color[2] = 0.0f;
+    render_ctx->x_axis_neg_color[0] = 0.3f;
+    render_ctx->x_axis_neg_color[1] = 0.0f;
+    render_ctx->x_axis_neg_color[2] = 0.0f;
 
-    // Установить цвет оси Z
-    render_ctx->z_axis_color[0] = 0.0f;
-    render_ctx->z_axis_color[1] = 0.0f;
-    render_ctx->z_axis_color[2] = 0.5f;
+    // Установить цвета положительного и отрицательного направлений оси Y
+    render_ctx->y_axis_pos_color[0] = 0.0f;
+    render_ctx->y_axis_pos_color[1] = 0.6f;
+    render_ctx->y_axis_pos_color[2] = 0.0f;
+
+    render_ctx->y_axis_neg_color[0] = 0.0f;
+    render_ctx->y_axis_neg_color[1] = 0.3f;
+    render_ctx->y_axis_neg_color[2] = 0.0f;
+
+    // Установить цвета положительного и отрицательного направлений оси Z
+    render_ctx->z_axis_pos_color[0] = 0.0f;
+    render_ctx->z_axis_pos_color[1] = 0.0f;
+    render_ctx->z_axis_pos_color[2] = 0.6f;
+
+    render_ctx->z_axis_neg_color[0] = 0.0f;
+    render_ctx->z_axis_neg_color[1] = 0.0f;
+    render_ctx->z_axis_neg_color[2] = 0.3f;
 
     // Установить рандомные цвета мешей на NULL
     render_ctx->meshes_color = NULL;
