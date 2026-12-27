@@ -207,6 +207,21 @@ static int fb_str_icmp(const char * a, const char * b) {
     return (int)(unsigned char)*a - (int)(unsigned char)*b;
 }
 
+// Открыть файл из текущего каталога браузера по его имени
+static void fb_open_file(Application * app, const char * file_name) {
+    char full_path[32768];
+    size_t cur_len = strlen(fb_current_dir);
+    size_t name_len = strlen(file_name);
+    if (cur_len + name_len + 1 <= sizeof(full_path)) {
+        memcpy(full_path, fb_current_dir, cur_len);
+        memcpy(full_path + cur_len, file_name, name_len);
+        full_path[cur_len + name_len] = '\0';
+
+        // Открыть файл в программе (прежний файл закроется внутри open_ogf_file_path)
+        open_ogf_file_path(app, full_path);
+    }
+}
+
 // Отрисовать окно File Browser
 void draw_file_browser(Application * app) {
 
@@ -397,6 +412,41 @@ void draw_file_browser(Application * app) {
                 fb_selected_file[0] = '\0';
             }
 
+            // Листать .ogf файлы стрелками вверх/вниз и сразу открывать выбранный файл
+            bool fb_scroll_to_selected = false;
+            if (!igGetIO_Nil()->WantTextInput && files.count > 0) {
+                bool key_up   = igIsKeyPressed_Bool(ImGuiKey_UpArrow, true);
+                bool key_down = igIsKeyPressed_Bool(ImGuiKey_DownArrow, true);
+
+                if (key_up || key_down) {
+                    int sel_idx = -1;
+                    for (int i = 0; i < files.count; i++) {
+                        if (fb_str_icmp(files.items[i], fb_selected_file) == 0) {
+                            sel_idx = i;
+                            break;
+                        }
+                    }
+
+                    int new_idx = sel_idx;
+                    if (sel_idx < 0) {
+                        new_idx = key_down ? 0 : files.count - 1;
+                    } else {
+                        new_idx = sel_idx + (key_down ? 1 : -1);
+                        if (new_idx < 0) new_idx = 0;
+                        if (new_idx >= files.count) new_idx = files.count - 1;
+                    }
+
+                    // Открываем файл только если выделение действительно изменилось
+                    if (new_idx != sel_idx) {
+                        const char * name = files.items[new_idx];
+                        strncpy(fb_selected_file, name, sizeof(fb_selected_file) - 1);
+                        fb_selected_file[sizeof(fb_selected_file) - 1] = '\0';
+                        fb_open_file(app, name);
+                        fb_scroll_to_selected = true;
+                    }
+                }
+            }
+
                 // 1. Папки
                 for (int i = 0; i < folders.count; i++) {
                     const char * folder_name = folders.items[i];
@@ -448,6 +498,10 @@ void draw_file_browser(Application * app) {
 
                     bool clicked = igSelectable_Bool(label, is_selected, ImGuiSelectableFlags_SpanAllColumns, (ImVec2){0.0f, 0.0f});
 
+                    if (is_selected && fb_scroll_to_selected) {
+                        igSetScrollHereY(0.5f);
+                    }
+
                     if (is_selected) {
                         igPopStyleColor(3);
                     }
@@ -457,17 +511,7 @@ void draw_file_browser(Application * app) {
                         strncpy(fb_selected_file, file_name, sizeof(fb_selected_file) - 1);
                         fb_selected_file[sizeof(fb_selected_file) - 1] = '\0';
 
-                        char full_path[32768];
-                        size_t cur_len = strlen(fb_current_dir);
-                        size_t name_len = strlen(file_name);
-                        if (cur_len + name_len + 1 <= sizeof(full_path)) {
-                            memcpy(full_path, fb_current_dir, cur_len);
-                            memcpy(full_path + cur_len, file_name, name_len);
-                            full_path[cur_len + name_len] = '\0';
-
-                            // Открыть файл в программе (прежний файл закроется внутри open_ogf_file_path)
-                            open_ogf_file_path(app, full_path);
-                        }
+                        fb_open_file(app, file_name);
                     }
 
                     fb_draw_icon(item_pos, fb_file_tex, false);
