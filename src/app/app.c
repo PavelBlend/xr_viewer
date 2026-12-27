@@ -56,6 +56,11 @@ void free_mem(Application * app) {
     free_file_data(app->file_data);
     app->file_data = NULL;
 
+    if (app->file_path != NULL) {
+        free(app->file_path);
+        app->file_path = NULL;
+    }
+
     // Освободить строку пути к папке текстур
     if (app->prefs.tex_folder != NULL) {
         free(app->prefs.tex_folder);

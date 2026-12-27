@@ -4,6 +4,7 @@
 #include "..\app\app.c"
 #include "..\app\app_types.h"
 #include "..\app\close_file.c"
+#include "..\app\open_file.c"
 
 void draw_main_menu(Application* app) {
 
@@ -14,6 +15,12 @@ void draw_main_menu(Application* app) {
 
         // Меню File
         if (igBeginMenu("File", true)) {
+
+            if (igMenuItemEx("Open", "", "", false, true)) {
+                if (browse_open_ogf_file(app)) {
+                    selected_child = -1;
+                }
+            }
 
             if (igMenuItemEx("Close", "", "", false, true)) {
                 close_current_file(app);

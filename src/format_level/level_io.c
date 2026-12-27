@@ -41,8 +41,8 @@ LevelFile* read_level(Application * app, Chunks* chunks) {
 
 void read_level_file(Application * app, char* argv[]) {
 
-    // Путь к файлу
-    app->file_path = argv[1];
+    // Путь к файлу (копия строки для единообразного освобождения памяти)
+    app->file_path = _strdup(argv[1]);
 
     // Прочитать данные файла
     app->file_data = read_file(app->file_path);

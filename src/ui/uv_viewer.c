@@ -60,10 +60,12 @@ static GLuint   uv_wire_vbo             = 0;
 
 static int      uv_wire_cached_visual   = -1;
 static GLuint   uv_wire_cached_tex      = 0;
+static const void* uv_wire_cached_verts = NULL;
 static uint32_t uv_wire_vertices_count  = 0;
 
 static int      uv_cam_visual           = -1;
 static GLuint   uv_cam_tex              = 0;
+static const void* uv_cam_verts         = NULL;
 
 // Базовый видимый диапазон UV по вертикали при zoom = 1 (чтобы квадрат 0..1 помещался с небольшим запасом)
 #define UV_BASE_SPAN 1.25f
@@ -233,12 +235,15 @@ static void get_vertex_uv(OgfVerts * verts, uint32_t index, float * u, float * v
 // Обновить буфер UV-рёбер для выбранного визуала (если изменился визуал или его текстура)
 static void uv_update_wireframe(OgfChild * child, int visual_index, GLuint cur_tex, float rect_w, float rect_h) {
 
-    if (uv_wire_cached_visual == visual_index && uv_wire_cached_tex == cur_tex) {
+    const void * verts_key = (child != NULL) ? (const void*)child->verts : NULL;
+
+    if (uv_wire_cached_visual == visual_index && uv_wire_cached_tex == cur_tex && uv_wire_cached_verts == verts_key) {
         return;
     }
 
     uv_wire_cached_visual  = -1;
     uv_wire_cached_tex     = 0;
+    uv_wire_cached_verts   = NULL;
     uv_wire_vertices_count = 0;
 
     if (child == NULL || child->verts == NULL || child->indices == NULL || child->indices->count == 0) {
@@ -279,6 +284,7 @@ static void uv_update_wireframe(OgfChild * child, int visual_index, GLuint cur_t
 
     uv_wire_cached_visual  = visual_index;
     uv_wire_cached_tex     = cur_tex;
+    uv_wire_cached_verts   = verts_key;
     uv_wire_vertices_count = write_idx / 2;
 
 }
@@ -366,13 +372,14 @@ static void uv_render_to_fbo(Application * app, int visual_index, int width, int
         rect_h = (float)tex_px_h / max_side;
     }
 
-    // При смене визуала или текстуры центрируем вид на прямоугольнике текстуры и сбрасываем масштаб
-    if (uv_cam_visual != visual_index || uv_cam_tex != cur_tex) {
+    // При смене визуала, модели или текстуры центрируем вид на прямоугольнике текстуры и сбрасываем масштаб
+    if (uv_cam_visual != visual_index || uv_cam_tex != cur_tex || uv_cam_verts != (const void*)child->verts) {
         uv_pan_u = rect_w * 0.5f;
         uv_pan_v = rect_h * 0.5f;
         uv_zoom  = 1.0f;
         uv_cam_visual = visual_index;
         uv_cam_tex    = cur_tex;
+        uv_cam_verts  = (const void*)child->verts;
     }
 
     // Видимые границы вьюпорта (1 единица по X и 1 единица по Y имеют одинаковый размер в пикселях экрана)
@@ -556,9 +563,11 @@ void clear_uv_viewer_gl_data(void) {
     uv_fbo_height = 0;
     uv_wire_cached_visual = -1;
     uv_wire_cached_tex = 0;
+    uv_wire_cached_verts = NULL;
     uv_wire_vertices_count = 0;
     uv_cam_visual = -1;
     uv_cam_tex = 0;
+    uv_cam_verts = NULL;
 
 }
 

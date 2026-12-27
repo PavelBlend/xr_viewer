@@ -173,10 +173,10 @@ OgfFile* read_ogf(Application * app, Chunks* chunks) {
 
 }
 
-void read_ogf_file(Application * app, char* argv[]) {
+void read_ogf_file_path(Application * app, char* file_path) {
 
-    // Путь к файлу
-    app->file_path = argv[1];
+    // Путь к файлу — храним собственную копию строки (free в close_current_file / free_mem)
+    app->file_path = _strdup(file_path);
 
     // Прочитать данные файла
     app->file_data = read_file(app->file_path);
@@ -196,4 +196,8 @@ void read_ogf_file(Application * app, char* argv[]) {
     // Установить тип файла в ogf
     app->file_type = FILE_OGF;
 
+}
+
+void read_ogf_file(Application * app, char* argv[]) {
+    read_ogf_file_path(app, argv[1]);
 }

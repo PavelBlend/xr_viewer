@@ -108,8 +108,11 @@ void close_current_file(Application * app) {
     free_file_data(app->file_data);
     app->file_data = NULL;
 
-    // file_path указывает на argv (не на malloc-память) — просто сбрасываем указатель
-    app->file_path = NULL;
+    // Освободить копию строки пути к файлу
+    if (app->file_path != NULL) {
+        free(app->file_path);
+        app->file_path = NULL;
+    }
     app->file_type = FILE_NONE;
 
     // 4. Сбросить статистику модели и заголовок окна
