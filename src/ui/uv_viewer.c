@@ -144,14 +144,14 @@ static void uv_init_gl_resources(void) {
     glUseProgram(uv_program);
     glUniform1i(glGetUniformLocation(uv_program, "texSampler"), 0);
 
-    // Статичный квадрат текстуры из (0,0) в (1,1) с UV из (0,0) в (1,1)
+    // Статичный квадрат текстуры: позиция y = 1 - v (v=0 вверху), UV текстуры t = 1 - y (t=0 — верх DDS)
     float quad_vertices[] = {
-        0.0f, 0.0f,   0.0f, 0.0f,
-        1.0f, 0.0f,   1.0f, 0.0f,
-        1.0f, 1.0f,   1.0f, 1.0f,
-        0.0f, 0.0f,   0.0f, 0.0f,
-        1.0f, 1.0f,   1.0f, 1.0f,
-        0.0f, 1.0f,   0.0f, 1.0f
+        0.0f, 0.0f,   0.0f, 1.0f,
+        1.0f, 0.0f,   1.0f, 1.0f,
+        1.0f, 1.0f,   1.0f, 0.0f,
+        0.0f, 0.0f,   0.0f, 1.0f,
+        1.0f, 1.0f,   1.0f, 0.0f,
+        0.0f, 1.0f,   0.0f, 0.0f
     };
 
     glGenVertexArrays(1, &uv_quad_vao);
@@ -269,8 +269,9 @@ static void uv_update_wireframe(OgfChild * child, int visual_index) {
         for (int e = 0; e < 6; e++) {
             float u = 0.0f, v = 0.0f;
             get_vertex_uv(child->verts, edges[e], &u, &v);
+            // Координата v в OGF/DDS идёт сверху вниз, поэтому переворачиваем её в экранную ось Y (y = 1 - v)
             line_uvs[write_idx++] = u;
-            line_uvs[write_idx++] = v;
+            line_uvs[write_idx++] = 1.0f - v;
         }
 
     }
@@ -437,14 +438,14 @@ static void uv_render_to_fbo(Application * app, int visual_index, int width, int
             glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
             glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
 
-            // Один квад на весь видимый диапазон: UV совпадают с координатами, GL_REPEAT замощает текстуру с шагом 1x1
+            // Один квад на весь видимый диапазон: UV t = 1 - y, GL_REPEAT замощает текстуру с шагом 1x1
             float repeat_quad[] = {
-                left,  bottom, left,  bottom,
-                right, bottom, right, bottom,
-                right, top,    right, top,
-                left,  bottom, left,  bottom,
-                right, top,    right, top,
-                left,  top,    left,  top
+                left,  bottom, left,  1.0f - bottom,
+                right, bottom, right, 1.0f - bottom,
+                right, top,    right, 1.0f - top,
+                left,  bottom, left,  1.0f - bottom,
+                right, top,    right, 1.0f - top,
+                left,  top,    left,  1.0f - top
             };
 
             glBindVertexArray(uv_repeat_vao);
