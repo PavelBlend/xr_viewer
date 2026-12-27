@@ -6,6 +6,7 @@
 #include "..\path_utils.c"
 #include "..\cmd_utils.c"
 #include "..\format_ogf\ogf_io.c"
+#include "..\prefs\prefs_utils.c"
 
 // Создать основную структуру программы
 Application create_app(int argc, char* argv[]) {
@@ -18,10 +19,12 @@ Application create_app(int argc, char* argv[]) {
     // Вычислить абсолютный путь к exe файлу программы
     get_exe_dir(&app);
 
-    // Установить настройки по-умолчанию (папка текстур задаётся пользователем через диалог выбора)
+    // Установить настройки по-умолчанию и прочитать сохранённые настройки из xr_viewer.ini
     app.prefs.tex_folder = (char*)malloc(1);
     app.prefs.tex_folder[0] = '\0';
     app.prefs.tex_ext    = ".dds";
+
+    load_preferences(&app);
 
     // Установить открытый файл по-умолчанию (пустой файл)
     app.file_type   = FILE_NONE;

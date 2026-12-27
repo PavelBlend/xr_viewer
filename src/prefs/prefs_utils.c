@@ -3,6 +3,10 @@
 #include <windows.h>
 #include <string.h>
 #include <stdlib.h>
+#include <stdio.h>
+
+#include "GL/glew.h"
+#include "SOIL2.h"
 
 #ifndef COBJMACROS
 #define COBJMACROS
@@ -37,6 +41,47 @@ void set_textures_folder(Application * app, const char * new_folder) {
     }
 
     app->prefs.tex_folder = folder_copy;
+
+}
+
+// Получить полный путь к файлу настроек xr_viewer.ini (рядом с исполняемым файлом)
+static void get_prefs_ini_path(Application * app, char * out_path, size_t out_size) {
+    snprintf(out_path, out_size, "%s\\xr_viewer.ini", app->exe_dir);
+}
+
+// Прочитать настройки из xr_viewer.ini (секция [settings]) при запуске программы
+void load_preferences(Application * app) {
+
+    char ini_path[MAX_PATH * 2];
+    get_prefs_ini_path(app, ini_path, sizeof(ini_path));
+
+    char folder_buf[32768];
+    DWORD read_len = GetPrivateProfileStringA(
+        "settings",
+        "textures_folder",
+        "",
+        folder_buf,
+        sizeof(folder_buf),
+        ini_path
+    );
+
+    if (read_len > 0) {
+        set_textures_folder(app, folder_buf);
+    }
+
+}
+
+// Сохранить настройки в xr_viewer.ini (секция [settings]) — вызывается только по кнопке Save
+bool save_preferences(Application * app) {
+
+    char ini_path[MAX_PATH * 2];
+    get_prefs_ini_path(app, ini_path, sizeof(ini_path));
+
+    const char * folder = (app->prefs.tex_folder != NULL) ? app->prefs.tex_folder : "";
+
+    BOOL ok = WritePrivateProfileStringA("settings", "textures_folder", folder, ini_path);
+
+    return ok != 0;
 
 }
 

@@ -774,6 +774,15 @@ void draw_ui(Application* app) {
                 }
             }
 
+            // Кнопка сохранения настроек в xr_viewer.ini
+            igTableNextRow(0, 0.0f);
+            igTableSetColumnIndex(0);
+            igText("Save Settings:");
+            igTableSetColumnIndex(1);
+            if (igButton("Save##prefs_save", (ImVec2){-1.0f, 0.0f})) {
+                save_preferences(app);
+            }
+
             // Textures Extension
             igTableNextRow(0, 0.0f);
             igTableSetColumnIndex(0);
