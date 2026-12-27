@@ -3,6 +3,7 @@
 #include "..\opengl\opengl_clear.c"
 #include "..\app\app.c"
 #include "..\app\app_types.h"
+#include "..\app\close_file.c"
 
 void draw_main_menu(Application* app) {
 
@@ -13,6 +14,11 @@ void draw_main_menu(Application* app) {
 
         // Меню File
         if (igBeginMenu("File", true)) {
+
+            if (igMenuItemEx("Close", "", "", false, true)) {
+                close_current_file(app);
+                selected_child = -1;
+            }
 
             if (igMenuItemEx("Quit", "", "", false, true)) {
                 app->running = false;

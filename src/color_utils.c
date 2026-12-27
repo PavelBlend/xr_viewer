@@ -28,6 +28,11 @@ void gen_random_meshes_color(Application * app) {
     // OGF файл
     OgfFile* ogf_file = (OgfFile*) app->file;
 
+    // Если модель не открыта — цвета генерировать не нужно
+    if (ogf_file == NULL) {
+        return;
+    }
+
     // Выделить память для цветов
     if (app->render_ctx.meshes_color == NULL) {
         app->render_ctx.meshes_color = malloc(sizeof(float) * 3 * ogf_file->children_count);
@@ -49,6 +54,11 @@ void gen_gray_meshes_color(Application * app) {
 
     // OGF файл
     OgfFile* ogf_file = (OgfFile*) app->file;
+
+    // Если модель не открыта — цвета генерировать не нужно
+    if (ogf_file == NULL) {
+        return;
+    }
 
     // Выделить память для цветов
     if (app->render_ctx.meshes_color == NULL) {

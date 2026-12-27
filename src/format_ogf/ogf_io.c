@@ -107,7 +107,8 @@ void read_ogf_children(OgfFile* ogf_file, Application* app, Chunks* chunks, int 
         chunks->chunks[chunk_index].offset + *chunks->chunks[chunk_index].size
     );
 
-    ogf_file->children          = (OgfChild*) malloc(sizeof(OgfChild) * chunks_children->count);
+    // Используем calloc, чтобы отсутствующие в модели структуры вершин/текстур/swis были NULL, а не мусором
+    ogf_file->children          = (OgfChild*) calloc(chunks_children->count, sizeof(OgfChild));
     ogf_file->children_count    = 0;
 
     for (int visual_id=0; visual_id<chunks_children->count; visual_id++) {
@@ -124,15 +125,38 @@ void read_ogf_children(OgfFile* ogf_file, Application* app, Chunks* chunks, int 
 void free_ogf_file(OgfFile* ogf_file) {
     if (ogf_file != NULL) {
         if (ogf_file->children != NULL) {
+            for (uint32_t i = 0; i < ogf_file->children_count; i++) {
+                OgfChild* child = &ogf_file->children[i];
+
+                // Строки имени текстуры и её пути выделены через malloc
+                free(child->texture);
+                child->texture = NULL;
+
+                free(child->texture_path);
+                child->texture_path = NULL;
+
+                // Массивы вершин, индексов и указатели header указывают внутрь file_data->bytes
+                // и освобождаются вместе с file_data — здесь освобождаем только сами структуры
+                free(child->verts);
+                child->verts = NULL;
+
+                free(child->indices);
+                child->indices = NULL;
+
+                free(child->swis);
+                child->swis = NULL;
+            }
             free(ogf_file->children);
+            ogf_file->children = NULL;
         }
+        ogf_file->children_count = 0;
         free(ogf_file);
     }
 }
 
 OgfFile* read_ogf(Application * app, Chunks* chunks) {
 
-    OgfFile* ogf_file = malloc(sizeof(OgfFile));
+    OgfFile* ogf_file = calloc(1, sizeof(OgfFile));
 
     for (int i=0; i<chunks->count; i++) {
 
