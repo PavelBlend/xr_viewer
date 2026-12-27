@@ -47,6 +47,16 @@ void set_render_settings(Application * app) {
     render_ctx->normals_color[1] = 0.85f;
     render_ctx->normals_color[2] = 0.1f;
 
+    // Установить цвет тангенсов вершин
+    render_ctx->tangents_color[0] = 0.0f;
+    render_ctx->tangents_color[1] = 0.85f;
+    render_ctx->tangents_color[2] = 1.0f;
+
+    // Установить цвет битангенсов вершин
+    render_ctx->bitangents_color[0] = 0.85f;
+    render_ctx->bitangents_color[1] = 0.2f;
+    render_ctx->bitangents_color[2] = 1.0f;
+
     // Установить цвет координатной сетки
     render_ctx->grid_color[0] = 0.45f;
     render_ctx->grid_color[1] = 0.45f;

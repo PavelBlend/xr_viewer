@@ -17,6 +17,12 @@ typedef struct RenderContext {
     // Цвет нормалей вершин
     float normals_color[3];
 
+    // Цвет тангенсов вершин
+    float tangents_color[3];
+
+    // Цвет битангенсов вершин
+    float bitangents_color[3];
+
     // Цвет координатной сетки
     float grid_color[3];
 

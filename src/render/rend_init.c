@@ -12,6 +12,8 @@ void set_null_buffers(Application * app) {
     app->render_ctx.textures        = NULL;
     app->render_ctx.children_count = 0;
     app->overlay_ctx.normals_children_count = 0;
+    app->overlay_ctx.tangents_children_count = 0;
+    app->overlay_ctx.bitangents_children_count = 0;
 }
 
 // Выделить память для буферов рендера
@@ -44,6 +46,18 @@ void malloc_overlay_buffers(Application * app) {
     app->overlay_ctx.normals_vertices_count = malloc(sizeof(uint32_t) * ogf_file->children_count);
     app->overlay_ctx.normals_children_count = ogf_file->children_count;
 
+    // tangents
+    app->overlay_ctx.tangents_vao            = calloc(ogf_file->children_count, sizeof(GLuint));
+    app->overlay_ctx.tangents_vertex_buffers = calloc(ogf_file->children_count, sizeof(GLuint));
+    app->overlay_ctx.tangents_vertices_count = malloc(sizeof(uint32_t) * ogf_file->children_count);
+    app->overlay_ctx.tangents_children_count = ogf_file->children_count;
+
+    // bitangents
+    app->overlay_ctx.bitangents_vao            = calloc(ogf_file->children_count, sizeof(GLuint));
+    app->overlay_ctx.bitangents_vertex_buffers = calloc(ogf_file->children_count, sizeof(GLuint));
+    app->overlay_ctx.bitangents_vertices_count = malloc(sizeof(uint32_t) * ogf_file->children_count);
+    app->overlay_ctx.bitangents_children_count = ogf_file->children_count;
+
 }
 
 // Выделить память для буферов
@@ -60,8 +74,10 @@ void create_buffers(Application * app) {
     // Сгенерировать bbox геометрию
     generate_bbox(app);
 
-    // Сгенерировать геометрию нормалей вершин
+    // Сгенерировать геометрию нормалей, тангенсов и битангенсов вершин
     generate_normals(app);
+    generate_tangents(app);
+    generate_bitangents(app);
 
     // Вычислить центр модели
     calc_model_center(app);

@@ -21,6 +21,16 @@ void init_overlay_buffs(Application * app) {
     app->overlay_ctx.normals_vertices_count = NULL;
     app->overlay_ctx.normals_children_count = 0;
 
+    app->overlay_ctx.tangents_vao            = NULL;
+    app->overlay_ctx.tangents_vertex_buffers = NULL;
+    app->overlay_ctx.tangents_vertices_count = NULL;
+    app->overlay_ctx.tangents_children_count = 0;
+
+    app->overlay_ctx.bitangents_vao            = NULL;
+    app->overlay_ctx.bitangents_vertex_buffers = NULL;
+    app->overlay_ctx.bitangents_vertices_count = NULL;
+    app->overlay_ctx.bitangents_children_count = 0;
+
 }
 
 // Инициализировать наложения

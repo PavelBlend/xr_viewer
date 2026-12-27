@@ -24,6 +24,14 @@ void set_overlay_settings(Application * app) {
     // Толщина линий нормалей
     overlay_ctx->normal_width   = 1.0f;
 
+    // Длина и толщина линий тангенсов
+    overlay_ctx->tangent_length = 0.1f;
+    overlay_ctx->tangent_width  = 1.0f;
+
+    // Длина и толщина линий битангенсов
+    overlay_ctx->bitangent_length = 0.1f;
+    overlay_ctx->bitangent_width  = 1.0f;
+
     // Отображать полигоны
     overlay_ctx->draw_faces     = true;
 
@@ -33,8 +41,10 @@ void set_overlay_settings(Application * app) {
     // Отображать точки
     overlay_ctx->draw_points    = false;
 
-    // Отображать нормали вершин
-    overlay_ctx->draw_normals   = false;
+    // Отображать нормали, тангенсы и битангенсы вершин
+    overlay_ctx->draw_normals     = false;
+    overlay_ctx->draw_tangents    = false;
+    overlay_ctx->draw_bitangents  = false;
 
     // Отображать ограничивающие коробки
     overlay_ctx->draw_bbox      = false;

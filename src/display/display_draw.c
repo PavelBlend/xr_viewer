@@ -45,8 +45,10 @@ void display_draw(GLFWwindow* window_glfw, Application* app) {
     // Отрисовка точек
     render_points(render_ctx, overlay_ctx);
 
-    // Отрисовка нормалей вершин
+    // Отрисовка нормалей, тангенсов и битангенсов вершин
     render_normals(render_ctx, overlay_ctx);
+    render_tangents(render_ctx, overlay_ctx);
+    render_bitangents(render_ctx, overlay_ctx);
 
     // Отрисовка bbox
     render_bbox(render_ctx, overlay_ctx);

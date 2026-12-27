@@ -431,6 +431,74 @@ void draw_ui(Application* app) {
             igTableSetColumnIndex(1);
             igDragFloat("##normal_width", &overlay_ctx->normal_width, 0.1f, 1.0f, 10.0f, "%.1f", 0);
 
+            // Tangents
+            igTableNextRow(0, 0.0f);
+            igTableSetColumnIndex(0);
+            igText("Tangents:");
+            igTableSetColumnIndex(1);
+            igCheckbox("##draw_tangents", &overlay_ctx->draw_tangents);
+
+            // Tangent Length
+            igTableNextRow(0, 0.0f);
+            igTableSetColumnIndex(0);
+            igText("Tangent Length:");
+            igTableSetColumnIndex(1);
+            if (igDragFloat("##tangent_length", &overlay_ctx->tangent_length, 0.01f, 0.0f, 100.0f, "%.3f", 0)) {
+                generate_tangents(app);
+            }
+
+            // Tangents Color
+            igTableNextRow(0, 0.0f);
+            igTableSetColumnIndex(0);
+            igText("Tangents Color:");
+            igTableSetColumnIndex(1);
+            igColorEdit3(
+                "Tangents Color",
+                render_ctx->tangents_color,
+                ImGuiColorEditFlags_Float | ImGuiColorEditFlags_NoInputs | ImGuiColorEditFlags_NoLabel
+            );
+
+            // Tangent Width
+            igTableNextRow(0, 0.0f);
+            igTableSetColumnIndex(0);
+            igText("Tangent Width:");
+            igTableSetColumnIndex(1);
+            igDragFloat("##tangent_width", &overlay_ctx->tangent_width, 0.1f, 1.0f, 10.0f, "%.1f", 0);
+
+            // Bitangents
+            igTableNextRow(0, 0.0f);
+            igTableSetColumnIndex(0);
+            igText("Bitangents:");
+            igTableSetColumnIndex(1);
+            igCheckbox("##draw_bitangents", &overlay_ctx->draw_bitangents);
+
+            // Bitangent Length
+            igTableNextRow(0, 0.0f);
+            igTableSetColumnIndex(0);
+            igText("Bitangent Length:");
+            igTableSetColumnIndex(1);
+            if (igDragFloat("##bitangent_length", &overlay_ctx->bitangent_length, 0.01f, 0.0f, 100.0f, "%.3f", 0)) {
+                generate_bitangents(app);
+            }
+
+            // Bitangents Color
+            igTableNextRow(0, 0.0f);
+            igTableSetColumnIndex(0);
+            igText("Bitangents Color:");
+            igTableSetColumnIndex(1);
+            igColorEdit3(
+                "Bitangents Color",
+                render_ctx->bitangents_color,
+                ImGuiColorEditFlags_Float | ImGuiColorEditFlags_NoInputs | ImGuiColorEditFlags_NoLabel
+            );
+
+            // Bitangent Width
+            igTableNextRow(0, 0.0f);
+            igTableSetColumnIndex(0);
+            igText("Bitangent Width:");
+            igTableSetColumnIndex(1);
+            igDragFloat("##bitangent_width", &overlay_ctx->bitangent_width, 0.1f, 1.0f, 10.0f, "%.1f", 0);
+
             // Draw B-Box
             igTableNextRow(0, 0.0f);
             igTableSetColumnIndex(0);
