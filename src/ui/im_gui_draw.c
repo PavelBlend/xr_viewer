@@ -11,13 +11,13 @@
 #include "im_gui_theme.c"
 
 bool show_main_window = true;
-bool show_stats_window = true;
-bool show_shading_window = true;
+bool show_stats_window = false;
+bool show_shading_window = false;
 bool show_viewport_window = false;
-bool show_overlays_window = true;
+bool show_overlays_window = false;
 bool show_navigation_window = false;
-bool show_theme_window = true;
-bool show_gui_theme_window = true;
+bool show_theme_window = false;
+bool show_gui_theme_window = false;
 bool show_prefs_window = false;
 bool show_outliner_window = false;
 bool show_uv_viewer_window = false;
@@ -39,6 +39,11 @@ float menu_bar_height = 0.0f;
 #include "preferences_window.c"
 #include "viewport_window.c"
 #include "navigation_window.c"
+#include "stats_window.c"
+#include "shading_window.c"
+#include "overlays_window.c"
+#include "theme_window.c"
+#include "gui_theme_window.c"
 
 void update_fps(Application* app) {
 
@@ -125,440 +130,16 @@ void draw_outliner(Application* app) {
 
 }
 
-// Нарисовать строку таблицы с выбором цвета ImGui
-static void draw_gui_theme_color_row(const char* label, const char* id, ImVec4* color) {
-
-    igTableNextRow(0, 0.0f);
-    igTableSetColumnIndex(0);
-    igText("%s", label);
-    igTableSetColumnIndex(1);
-    float col[3] = { color->x, color->y, color->z };
-    if (igColorEdit3(
-        id,
-        col,
-        ImGuiColorEditFlags_Float | ImGuiColorEditFlags_NoInputs | ImGuiColorEditFlags_NoLabel
-    )) {
-        color->x = col[0];
-        color->y = col[1];
-        color->z = col[2];
-    }
-
-}
-
-// Рисовать панель с цветами интерфейса ImGui
-void draw_gui_theme_panel(void) {
-
-    if (igCollapsingHeader_BoolPtr("GUI Theme", &show_gui_theme_window, ImGuiTreeNodeFlags_DefaultOpen)) {
-
-        ImVec4* colors = igGetStyle()->Colors;
-
-        if (igBeginTable("GuiThemeTable", 2, ImGuiTableFlags_SizingStretchSame, (ImVec2){0, 0}, 0)) {
-
-            igTableSetupColumn("Parameter", ImGuiTableColumnFlags_WidthStretch, 180.0f, 0);
-            igTableSetupColumn("Value",     ImGuiTableColumnFlags_WidthStretch, 180.0f, 0);
-
-            draw_gui_theme_color_row("Text:",                      "##gui_theme_text",                    &colors[ImGuiCol_Text]);
-            draw_gui_theme_color_row("Text Link:",                 "##gui_theme_text_link",               &colors[ImGuiCol_TextLink]);
-            draw_gui_theme_color_row("Window Bg:",                 "##gui_theme_window_bg",               &colors[ImGuiCol_WindowBg]);
-            draw_gui_theme_color_row("Title Bg:",                  "##gui_theme_title_bg",                &colors[ImGuiCol_TitleBg]);
-            draw_gui_theme_color_row("Title Bg Active:",           "##gui_theme_title_bg_active",         &colors[ImGuiCol_TitleBgActive]);
-            draw_gui_theme_color_row("Menu Bar Bg:",               "##gui_theme_menu_bar_bg",             &colors[ImGuiCol_MenuBarBg]);
-            draw_gui_theme_color_row("Popup Bg:",                  "##gui_theme_popup_bg",                &colors[ImGuiCol_PopupBg]);
-            draw_gui_theme_color_row("Frame Bg:",                  "##gui_theme_frame_bg",                &colors[ImGuiCol_FrameBg]);
-            draw_gui_theme_color_row("Frame Bg Hovered:",          "##gui_theme_frame_bg_hovered",        &colors[ImGuiCol_FrameBgHovered]);
-            draw_gui_theme_color_row("Frame Bg Active:",           "##gui_theme_frame_bg_active",         &colors[ImGuiCol_FrameBgActive]);
-            draw_gui_theme_color_row("Header:",                    "##gui_theme_header",                  &colors[ImGuiCol_Header]);
-            draw_gui_theme_color_row("Header Hovered:",            "##gui_theme_header_hovered",          &colors[ImGuiCol_HeaderHovered]);
-            draw_gui_theme_color_row("Header Active:",             "##gui_theme_header_active",           &colors[ImGuiCol_HeaderActive]);
-            draw_gui_theme_color_row("Scrollbar Bg:",              "##gui_theme_scrollbar_bg",            &colors[ImGuiCol_ScrollbarBg]);
-            draw_gui_theme_color_row("Scrollbar Grab:",            "##gui_theme_scrollbar_grab",          &colors[ImGuiCol_ScrollbarGrab]);
-            draw_gui_theme_color_row("Scrollbar Grab Hovered:",    "##gui_theme_scrollbar_grab_hovered",  &colors[ImGuiCol_ScrollbarGrabHovered]);
-            draw_gui_theme_color_row("Scrollbar Grab Active:",     "##gui_theme_scrollbar_grab_active",   &colors[ImGuiCol_ScrollbarGrabActive]);
-
-            // Кнопка сброса цветов к стандартной теме
-            igTableNextRow(0, 0.0f);
-            igTableSetColumnIndex(0);
-            igText("Reset Theme:");
-            igTableSetColumnIndex(1);
-            if (igButton("Reset##gui_theme_reset", (ImVec2){0, 0})) {
-                cimgui_set_theme();
-            }
-
-            igEndTable();
-
-        }
-    }
-
-}
-
 void draw_ui(Application* app) {
 
     ImGui_ImplGlfw_NewFrame();
     ImGui_ImplOpenGL3_NewFrame();
     igNewFrame();
 
-    RenderContext *  render_ctx  = &app->render_ctx  ;
-    OverlayContext * overlay_ctx = &app->overlay_ctx ;
-
     update_fps(app);
 
     // Главное меню вверху
     draw_main_menu(app);
-
-    // Получаем указатель на главный вьюпорт
-    ImGuiViewport* viewport = igGetMainViewport();
-
-    // Установить позицию окна
-    ImVec2 pivot = {0.0f, 0.0f};
-    igSetNextWindowPos ((ImVec2){0.0f,   menu_bar_height},      ImGuiCond_Always, pivot);
-
-    // Установить размер окна
-    igSetNextWindowSize((ImVec2){350.0f, viewport->WorkSize.y}, ImGuiCond_Always);
-
-    igBegin("Side Bar", NULL, ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoTitleBar);
-
-    // общая строка символов для меток в интерфейсе
-    char buffer[15];
-
-    // Рисовать окно со статистикой
-    if (igCollapsingHeader_BoolPtr("Stats", &show_stats_window, ImGuiTreeNodeFlags_DefaultOpen)) {
-
-        if (igBeginTable("ParamsTable2", 2, ImGuiTableFlags_SizingStretchSame, (ImVec2){0,0}, 0)) {
-
-            igTableSetupColumn("Parameter2", ImGuiTableColumnFlags_WidthStretch, 180.0f, 0);
-            igTableSetupColumn("Value2",     ImGuiTableColumnFlags_WidthStretch, 180.0f, 0);
-
-            // FPS
-            igTableNextRow(0, 0.0f);
-            igTableSetColumnIndex(0);
-            igText("FPS:");
-            igTableSetColumnIndex(1);
-            igText("%d", (int)round(app->stats.fps));
-
-            // Children Count
-            igTableNextRow(0, 0.0f);
-            igTableSetColumnIndex(0);
-            igText("Children Count:");
-            igTableSetColumnIndex(1);
-            format_uint32_with_spaces(render_ctx->children_count, buffer);
-            igText("%s", buffer);
-
-            // Vertices Count
-            igTableNextRow(0, 0.0f);
-            igTableSetColumnIndex(0);
-            igText("Vertices Count:");
-            igTableSetColumnIndex(1);
-            format_uint32_with_spaces(app->stats.total_vertices, buffer);
-            igText("%s", buffer);
-
-            // Triangles Count
-            igTableNextRow(0, 0.0f);
-            igTableSetColumnIndex(0);
-            igText("Triangles Count:");
-            igTableSetColumnIndex(1);
-            format_uint32_with_spaces(app->stats.total_indices / 3, buffer);
-            igText("%s", buffer);
-
-            // Закончить рисовать таблицу с параметрами
-            igEndTable();
-
-        }
-
-    }
-
-    // Рисовать окно с параметрами для шейдинга
-    if (igCollapsingHeader_BoolPtr("Shading", &show_shading_window, ImGuiTreeNodeFlags_DefaultOpen)) {
-
-        if (igBeginTable("ParamsTable", 2, ImGuiTableFlags_SizingStretchSame, (ImVec2){0,0}, 0)) {
-
-            igTableSetupColumn("Parameter", ImGuiTableColumnFlags_WidthStretch, 180.0f, 0);
-            igTableSetupColumn("Value",     ImGuiTableColumnFlags_WidthStretch, 180.0f, 0);
-
-            // Textures
-            igTableNextRow(0, 0.0f);
-            igTableSetColumnIndex(0);
-            igText("Textures:");
-            igTableSetColumnIndex(1);
-            igCheckbox("##textures", &render_ctx->use_textures);
-
-            // Shadeless
-            igTableNextRow(0, 0.0f);
-            igTableSetColumnIndex(0);
-            igText("Shadeless:");
-            igTableSetColumnIndex(1);
-            igCheckbox("##shadeless", &render_ctx->shadeless);
-
-            // Закончить рисовать таблицу с параметрами
-            igEndTable();
-
-        }
-    }
-
-    // Рисовать окно с настройками наложений
-    if (igCollapsingHeader_BoolPtr("Overlays", &show_overlays_window, ImGuiTreeNodeFlags_DefaultOpen)) {
-
-        if (igBeginTable("ParamsTable", 2, ImGuiTableFlags_SizingStretchSame, (ImVec2){0,0}, 0)) {
-
-            igTableSetupColumn("Parameter", ImGuiTableColumnFlags_WidthStretch, 180.0f, 0);
-            igTableSetupColumn("Value",     ImGuiTableColumnFlags_WidthStretch, 180.0f, 0);
-
-            // Draw Faces
-            igTableNextRow(0, 0.0f);
-            igTableSetColumnIndex(0);
-            igText("Draw Faces:");
-            igTableSetColumnIndex(1);
-            igCheckbox("##draw_faces", &overlay_ctx->draw_faces);
-
-            // Draw Edges
-            igTableNextRow(0, 0.0f);
-            igTableSetColumnIndex(0);
-            igText("Draw Edges:");
-            igTableSetColumnIndex(1);
-            igCheckbox("##draw_edges", &overlay_ctx->draw_edges);
-
-            // Draw Points
-            igTableNextRow(0, 0.0f);
-            igTableSetColumnIndex(0);
-            igText("Draw Points:");
-            igTableSetColumnIndex(1);
-            igCheckbox("##draw_points", &overlay_ctx->draw_points);
-
-            // Normals
-            igTableNextRow(0, 0.0f);
-            igTableSetColumnIndex(0);
-            igText("Normals:");
-            igTableSetColumnIndex(1);
-            igCheckbox("##draw_normals", &overlay_ctx->draw_normals);
-
-            // Normal Length
-            igTableNextRow(0, 0.0f);
-            igTableSetColumnIndex(0);
-            igText("Normal Length:");
-            igTableSetColumnIndex(1);
-            if (igDragFloat("##normal_length", &overlay_ctx->normal_length, 0.01f, 0.0f, 100.0f, "%.3f", 0)) {
-                generate_normals(app);
-            }
-
-            // Normal Width
-            igTableNextRow(0, 0.0f);
-            igTableSetColumnIndex(0);
-            igText("Normal Width:");
-            igTableSetColumnIndex(1);
-            igDragFloat("##normal_width", &overlay_ctx->normal_width, 0.1f, 1.0f, 10.0f, "%.1f", 0);
-
-            // Tangents
-            igTableNextRow(0, 0.0f);
-            igTableSetColumnIndex(0);
-            igText("Tangents:");
-            igTableSetColumnIndex(1);
-            igCheckbox("##draw_tangents", &overlay_ctx->draw_tangents);
-
-            // Tangent Length
-            igTableNextRow(0, 0.0f);
-            igTableSetColumnIndex(0);
-            igText("Tangent Length:");
-            igTableSetColumnIndex(1);
-            if (igDragFloat("##tangent_length", &overlay_ctx->tangent_length, 0.01f, 0.0f, 100.0f, "%.3f", 0)) {
-                generate_tangents(app);
-            }
-
-            // Tangent Width
-            igTableNextRow(0, 0.0f);
-            igTableSetColumnIndex(0);
-            igText("Tangent Width:");
-            igTableSetColumnIndex(1);
-            igDragFloat("##tangent_width", &overlay_ctx->tangent_width, 0.1f, 1.0f, 10.0f, "%.1f", 0);
-
-            // Bitangents
-            igTableNextRow(0, 0.0f);
-            igTableSetColumnIndex(0);
-            igText("Bitangents:");
-            igTableSetColumnIndex(1);
-            igCheckbox("##draw_bitangents", &overlay_ctx->draw_bitangents);
-
-            // Bitangent Length
-            igTableNextRow(0, 0.0f);
-            igTableSetColumnIndex(0);
-            igText("Bitangent Length:");
-            igTableSetColumnIndex(1);
-            if (igDragFloat("##bitangent_length", &overlay_ctx->bitangent_length, 0.01f, 0.0f, 100.0f, "%.3f", 0)) {
-                generate_bitangents(app);
-            }
-
-            // Bitangent Width
-            igTableNextRow(0, 0.0f);
-            igTableSetColumnIndex(0);
-            igText("Bitangent Width:");
-            igTableSetColumnIndex(1);
-            igDragFloat("##bitangent_width", &overlay_ctx->bitangent_width, 0.1f, 1.0f, 10.0f, "%.1f", 0);
-
-            // Draw B-Box
-            igTableNextRow(0, 0.0f);
-            igTableSetColumnIndex(0);
-            igText("Draw B-Box:");
-            igTableSetColumnIndex(1);
-            igCheckbox("##draw_bbox", &overlay_ctx->draw_bbox);
-
-            // Navigation Center
-            igTableNextRow(0, 0.0f);
-            igTableSetColumnIndex(0);
-            igText("Navigation Center:");
-            igTableSetColumnIndex(1);
-            igCheckbox("##draw_navigation_center", &overlay_ctx->draw_navigation_center);
-
-            // Draw Grid
-            igTableNextRow(0, 0.0f);
-            igTableSetColumnIndex(0);
-            igText("Draw Grid:");
-            igTableSetColumnIndex(1);
-            igCheckbox("##draw_grid", &overlay_ctx->draw_grid);
-
-            // Grid Steps
-            igTableNextRow(0, 0.0f);
-            igTableSetColumnIndex(0);
-            igText("Grid Steps:");
-            igTableSetColumnIndex(1);
-            if (igDragInt("##grid_steps", &overlay_ctx->grid_steps, 1.0f, 1, 1000, "%d", 0)) {
-                generate_grid(app);
-            }
-
-            // Grid Size
-            igTableNextRow(0, 0.0f);
-            igTableSetColumnIndex(0);
-            igText("Grid Size:");
-            igTableSetColumnIndex(1);
-            if (igDragFloat("##grid_size", &overlay_ctx->grid_size, 1.0f, 0.1f, 100.0f, "%.2f", 0)) {
-                generate_grid(app);
-            }
-
-            // Point Size
-            igTableNextRow(0, 0.0f);
-            igTableSetColumnIndex(0);
-            igText("Point Size:");
-            igTableSetColumnIndex(1);
-            igDragFloat("##point_size", &overlay_ctx->point_size, 1.0f, 1.0f, 10.0f, "%.2f", 0);
-
-            // Edge Width
-            igTableNextRow(0, 0.0f);
-            igTableSetColumnIndex(0);
-            igText("Edge Width:");
-            igTableSetColumnIndex(1);
-            igDragFloat("##edge_width", &overlay_ctx->edge_width, 1.0f, 1.0f, 5.0f, "%.2f", 0);
-
-            // Закончить рисовать таблицу с параметрами
-            igEndTable();
-
-        }
-    }
-
-    // Рисовать окно с цветами темы
-    if (igCollapsingHeader_BoolPtr("Theme", &show_theme_window, ImGuiTreeNodeFlags_DefaultOpen)) {
-
-        if (igBeginTable("ParamsTable", 2, ImGuiTableFlags_SizingStretchSame, (ImVec2){0,0}, 0)) {
-
-            igTableSetupColumn("Parameter", ImGuiTableColumnFlags_WidthStretch, 180.0f, 0);
-            igTableSetupColumn("Value",     ImGuiTableColumnFlags_WidthStretch, 180.0f, 0);
-
-            // Clear Color
-            igTableNextRow(0, 0.0f);
-            igTableSetColumnIndex(0);
-            igText("Clear Color:");
-            igTableSetColumnIndex(1);
-            igColorEdit3(
-                "Clear Color",
-                render_ctx->clear_color,
-                ImGuiColorEditFlags_Float | ImGuiColorEditFlags_NoInputs | ImGuiColorEditFlags_NoLabel
-            );
-
-            // Meshes Color
-            igTableNextRow(0, 0.0f);
-            igTableSetColumnIndex(0);
-            igText("Meshes Color:");
-            igTableSetColumnIndex(1);
-            if (igColorEdit3(
-                "Meshes Color",
-                render_ctx->meshes_color_def,
-                ImGuiColorEditFlags_Float | ImGuiColorEditFlags_NoInputs | ImGuiColorEditFlags_NoLabel
-            )) {
-                gen_gray_meshes_color(app);
-            }
-
-            // Edges Color
-            igTableNextRow(0, 0.0f);
-            igTableSetColumnIndex(0);
-            igText("Edges Color:");
-            igTableSetColumnIndex(1);
-            igColorEdit3(
-                "Edges Color",
-                render_ctx->edges_color,
-                ImGuiColorEditFlags_Float | ImGuiColorEditFlags_NoInputs | ImGuiColorEditFlags_NoLabel
-            );
-
-            // Points Color
-            igTableNextRow(0, 0.0f);
-            igTableSetColumnIndex(0);
-            igText("Points Color:");
-            igTableSetColumnIndex(1);
-            igColorEdit3(
-                "Points Color",
-                render_ctx->points_color,
-                ImGuiColorEditFlags_Float | ImGuiColorEditFlags_NoInputs | ImGuiColorEditFlags_NoLabel
-            );
-
-            // Normals Color
-            igTableNextRow(0, 0.0f);
-            igTableSetColumnIndex(0);
-            igText("Normals Color:");
-            igTableSetColumnIndex(1);
-            igColorEdit3(
-                "Normals Color",
-                render_ctx->normals_color,
-                ImGuiColorEditFlags_Float | ImGuiColorEditFlags_NoInputs | ImGuiColorEditFlags_NoLabel
-            );
-
-            // Tangents Color
-            igTableNextRow(0, 0.0f);
-            igTableSetColumnIndex(0);
-            igText("Tangents Color:");
-            igTableSetColumnIndex(1);
-            igColorEdit3(
-                "Tangents Color",
-                render_ctx->tangents_color,
-                ImGuiColorEditFlags_Float | ImGuiColorEditFlags_NoInputs | ImGuiColorEditFlags_NoLabel
-            );
-
-            // Bitangents Color
-            igTableNextRow(0, 0.0f);
-            igTableSetColumnIndex(0);
-            igText("Bitangents Color:");
-            igTableSetColumnIndex(1);
-            igColorEdit3(
-                "Bitangents Color",
-                render_ctx->bitangents_color,
-                ImGuiColorEditFlags_Float | ImGuiColorEditFlags_NoInputs | ImGuiColorEditFlags_NoLabel
-            );
-
-            // Grid Color
-            igTableNextRow(0, 0.0f);
-            igTableSetColumnIndex(0);
-            igText("Grid Color:");
-            igTableSetColumnIndex(1);
-            igColorEdit3(
-                "Grid Color",
-                render_ctx->grid_color,
-                ImGuiColorEditFlags_Float | ImGuiColorEditFlags_NoInputs | ImGuiColorEditFlags_NoLabel
-            );
-
-            // Закончить рисовать таблицу с параметрами
-            igEndTable();
-
-        }
-    }
-
-    // Рисовать панель с цветами интерфейса ImGui
-    draw_gui_theme_panel();
-
-    igEnd();
 
     // Рисовать окно Outliner (список child-визуалов справа)
     draw_outliner(app);
@@ -583,6 +164,21 @@ void draw_ui(Application* app) {
 
     // Рисовать плавающее окно Navigation
     draw_navigation_window(app);
+
+    // Рисовать плавающее окно Stats
+    draw_stats_window(app);
+
+    // Рисовать плавающее окно Shading
+    draw_shading_window(app);
+
+    // Рисовать плавающее окно Overlays
+    draw_overlays_window(app);
+
+    // Рисовать плавающее окно Theme
+    draw_theme_window(app);
+
+    // Рисовать плавающее окно GUI Theme
+    draw_gui_theme_window();
 
     igRender();
     ImGui_ImplOpenGL3_RenderDrawData(igGetDrawData());

@@ -44,7 +44,7 @@ void set_camera_position(Application * app) {
     if (height == 0) {
         aspect = 1.0f;
     } else {
-        aspect = ((float)width - 350.0f) / (float)height;
+        aspect = (float)width / (float)height;
         if (aspect <= 0.0f) {
             aspect = 1.0f;
         }

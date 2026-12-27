@@ -88,11 +88,11 @@ static void set_shader_matrices(GLFWwindow* window_glfw, GLuint ShaderProgram, G
 
     float aspect;
 
-    // Чтобы избежать деления на ноль, проверяем высоту
-    if (height == 0) {
+    // Чтобы избежать деления на ноль, проверяем высоту и ширину
+    if (height == 0 || width == 0) {
         aspect = 1.0f;  // Соотношение по умолчанию (квадратное окно)
     } else {
-        aspect = ((float)width - 350.0f) / (float)height;    // вычитаем ширину боковой панели (минус 350)
+        aspect = (float)width / (float)height;    // 3D-вьюпорт занимает всю ширину окна
     }
 
     mat4 model;

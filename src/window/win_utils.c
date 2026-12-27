@@ -24,10 +24,10 @@ void maximize_window(Application* app) {
 
 }
 
-// Функция изменения размера окна
+// Функция изменения размера окна (3D-вьюпорт занимает всё окно целиком)
 void reshape(GLFWwindow* window_glfw, int w, int h) {
-    int side_bar_width = 350;    // ширина боковой панели с параметрами
-    glViewport(side_bar_width, 0, w - side_bar_width, h);
+    (void)window_glfw;
+    glViewport(0, 0, w, h);
 }
 
 // Центрировать окно
