@@ -4,6 +4,8 @@
 *.ico
 *.o
 *.blend
+*.blend1
+*.blend2
 !icon.blend
 !file_browser_icons.blend
 build
