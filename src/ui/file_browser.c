@@ -11,9 +11,10 @@
 #include "..\tex_io.c"
 #include "..\app\open_file.c"
 
-// Текстуры PNG-иконок папки и файла (icon/folder.png и icon/file.png с альфа-каналом)
+// Текстуры PNG-иконок папки, файла и диска (icon/folder.png, icon/file.png и icon/disk.png с альфа-каналом)
 static GLuint fb_folder_tex   = 0;
 static GLuint fb_file_tex     = 0;
+static GLuint fb_disk_tex     = 0;
 static bool   fb_icons_loaded = false;
 
 // Размер иконки в списке (в логических пикселях ImGui)
@@ -65,6 +66,7 @@ static void fb_load_icons_once(Application * app) {
     }
     fb_folder_tex = fb_load_icon_png(app, "folder.png");
     fb_file_tex   = fb_load_icon_png(app, "file.png");
+    fb_disk_tex   = fb_load_icon_png(app, "disk.png");
     fb_icons_loaded = true;
 }
 
@@ -77,6 +79,10 @@ void clear_file_browser_icons(void) {
     if (fb_file_tex != 0) {
         glDeleteTextures(1, &fb_file_tex);
         fb_file_tex = 0;
+    }
+    if (fb_disk_tex != 0) {
+        glDeleteTextures(1, &fb_disk_tex);
+        fb_disk_tex = 0;
     }
     fb_icons_loaded = false;
 }
@@ -396,7 +402,7 @@ void draw_file_browser(Application * app) {
 
             if (fb_at_drives_root) {
 
-                // Показать список доступных дисков (C, D, E, F и т.д.) с иконками папки
+                // Показать список доступных дисков (C, D, E, F и т.д.) с иконками диска
                 DWORD drives = GetLogicalDrives();
                 for (int i = 0; i < 26; i++) {
                     if (!(drives & (1u << i))) {
@@ -424,7 +430,7 @@ void draw_file_browser(Application * app) {
                         fb_at_drives_root = false;
                     }
 
-                    fb_draw_icon(item_pos, fb_folder_tex, true);
+                    fb_draw_icon(item_pos, fb_disk_tex, false);
                 }
 
             } else {
