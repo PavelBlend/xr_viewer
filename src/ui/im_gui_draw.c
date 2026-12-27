@@ -18,7 +18,7 @@ bool show_overlays_window = true;
 bool show_navigation_window = true;
 bool show_theme_window = true;
 bool show_gui_theme_window = true;
-bool show_prefs_window = true;
+bool show_prefs_window = false;
 bool show_outliner_window = false;
 bool show_uv_viewer_window = false;
 bool show_file_browser_window = true;
@@ -36,6 +36,7 @@ float menu_bar_height = 0.0f;
 #include "file_browser.c"
 #include "axes_window.c"
 #include "about_window.c"
+#include "preferences_window.c"
 
 void update_fps(Application* app) {
 
@@ -667,52 +668,6 @@ void draw_ui(Application* app) {
         }
     }
 
-    // Рисовать окно с настройками
-    if (igCollapsingHeader_BoolPtr("Preferences", &show_prefs_window, ImGuiTreeNodeFlags_DefaultOpen)) {
-
-        if (igBeginTable("ParamsTable", 2, ImGuiTableFlags_SizingStretchSame, (ImVec2){0,0}, 0)) {
-
-            igTableSetupColumn("Parameter", ImGuiTableColumnFlags_WidthStretch, 180.0f, 0);
-            igTableSetupColumn("Value",     ImGuiTableColumnFlags_WidthStretch, 180.0f, 0);
-
-            // Textures Folder
-            igTableNextRow(0, 0.0f);
-            igTableSetColumnIndex(0);
-            igText("Textures Folder:");
-            igTableSetColumnIndex(1);
-            if (app->prefs.tex_folder != NULL && app->prefs.tex_folder[0] != '\0') {
-                igTextWrapped("\"%s\"", app->prefs.tex_folder);
-            } else {
-                igText("(not selected)");
-            }
-            if (igButton("Browse...##tex_folder_browse", (ImVec2){-1.0f, 0.0f})) {
-                if (browse_textures_folder(app)) {
-                    reload_textures(app);
-                }
-            }
-
-            // Кнопка сохранения настроек в xr_viewer.ini
-            igTableNextRow(0, 0.0f);
-            igTableSetColumnIndex(0);
-            igText("Save Settings:");
-            igTableSetColumnIndex(1);
-            if (igButton("Save##prefs_save", (ImVec2){-1.0f, 0.0f})) {
-                save_preferences(app);
-            }
-
-            // Textures Extension
-            igTableNextRow(0, 0.0f);
-            igTableSetColumnIndex(0);
-            igText("Textures Extension:");
-            igTableSetColumnIndex(1);
-            igText("\"%s\"", app->prefs.tex_ext);
-
-            // Закончить рисовать таблицу с параметрами
-            igEndTable();
-
-        }
-    }
-
     igEnd();
 
     // Рисовать окно Outliner (список child-визуалов справа)
@@ -729,6 +684,9 @@ void draw_ui(Application* app) {
 
     // Рисовать плавающее окно About
     draw_about_window(app);
+
+    // Рисовать плавающее окно Preferences
+    draw_preferences_window(app);
 
     igRender();
     ImGui_ImplOpenGL3_RenderDrawData(igGetDrawData());
