@@ -86,6 +86,10 @@ void draw_main_menu(Application* app) {
                 show_axes_window = !show_axes_window;
             }
 
+            if (igMenuItem_Bool("About", "", show_about_window, true)) {
+                show_about_window = !show_about_window;
+            }
+
             igEndMenu();
 
         }

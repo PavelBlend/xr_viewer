@@ -23,6 +23,7 @@ bool show_outliner_window = false;
 bool show_uv_viewer_window = false;
 bool show_file_browser_window = true;
 bool show_axes_window = false;
+bool show_about_window = false;
 
 // Индекс выбранного child-визуала в окне Outliner (-1 — ничего не выбрано)
 int selected_child = -1;
@@ -34,6 +35,7 @@ float menu_bar_height = 0.0f;
 #include "uv_viewer.c"
 #include "file_browser.c"
 #include "axes_window.c"
+#include "about_window.c"
 
 void update_fps(Application* app) {
 
@@ -211,41 +213,6 @@ void draw_ui(Application* app) {
     igSetNextWindowSize((ImVec2){350.0f, viewport->WorkSize.y}, ImGuiCond_Always);
 
     igBegin("Side Bar", NULL, ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoTitleBar);
-
-    if (igBeginTable("ParamsTable1", 2, ImGuiTableFlags_SizingStretchSame, (ImVec2){0, 0}, 0)) {
-
-        igTableSetupColumn("Parameter1", ImGuiTableColumnFlags_WidthStretch, 180.0f, 0);
-        igTableSetupColumn("Value1",     ImGuiTableColumnFlags_WidthStretch, 180.0f, 0);
-
-        // версия
-        igTableNextRow(0, 0.0f);
-        igTableSetColumnIndex(0);
-        igText("Version:");
-        igTableSetColumnIndex(1);
-        igText("%d.%d.%d-%s", VERSION_MAJOR, VERSION_MINOR, VERSION_PATCH, VERSION_SUFFIX);
-
-        // дата
-        igTableNextRow(0, 0.0f);
-        igTableSetColumnIndex(0);
-        igText("Date:");
-        igTableSetColumnIndex(1);
-        igText("%d-%d-%d", YEAR, MONTH, DAY);
-
-        // автор
-        igTableNextRow(0, 0.0f);
-        igTableSetColumnIndex(0);
-        igText("Author:");
-        igTableSetColumnIndex(1);
-        igText("%s", AUTHOR);
-
-        igEndTable();
-
-    }
-
-    // URL
-    igTextLinkOpenURL(URL, URL);
-
-    igDummy((ImVec2){0, 10});
 
     // общая строка символов для меток в интерфейсе
     char buffer[15];
@@ -759,6 +726,9 @@ void draw_ui(Application* app) {
 
     // Рисовать плавающее окно Axes
     draw_axes_window(app);
+
+    // Рисовать плавающее окно About
+    draw_about_window(app);
 
     igRender();
     ImGui_ImplOpenGL3_RenderDrawData(igGetDrawData());
