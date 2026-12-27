@@ -3,6 +3,9 @@
 // Деинициализировать программу
 void deinit_app(Application * app) {
 
+    // Очистка иконок окна File Browser
+    clear_file_browser_icons();
+
     // Очистка ресурсов окна UV Viewer
     clear_uv_viewer_gl_data();
 

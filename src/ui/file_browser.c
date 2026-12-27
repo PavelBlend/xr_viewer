@@ -8,7 +8,101 @@
 
 #include "..\app\app_types.h"
 #include "..\string.c"
+#include "..\tex_io.c"
 #include "..\app\open_file.c"
+
+// Текстуры PNG-иконок папки и файла (icon/folder.png и icon/file.png с альфа-каналом)
+static GLuint fb_folder_tex   = 0;
+static GLuint fb_file_tex     = 0;
+static bool   fb_icons_loaded = false;
+
+// Размер иконки в списке (в логических пикселях ImGui)
+#define FB_ICON_SIZE 16.0f
+
+// Загрузить PNG-иконку через SOIL2 (без DDS-флагов, с альфа-каналом и фильтром GL_LINEAR без мипмапов)
+static GLuint fb_load_icon_png(Application * app, const char * icon_file_name) {
+
+    char full_path[32768];
+
+    // 1. Попробуем рядом с exe: <exe_dir>\icon\<имя>
+    snprintf(full_path, sizeof(full_path), "%s\\icon\\%s", app->exe_dir, icon_file_name);
+    if (GetFileAttributesA(full_path) != INVALID_FILE_ATTRIBUTES) {
+        GLuint tex = SOIL_load_OGL_texture(full_path, SOIL_LOAD_AUTO, SOIL_CREATE_NEW_ID, 0);
+        if (tex != 0) {
+            glBindTexture(GL_TEXTURE_2D, tex);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+            glBindTexture(GL_TEXTURE_2D, 0);
+            return tex;
+        }
+    }
+
+    // 2. Попробуем относительно текущей рабочей папки: icon\<имя>
+    snprintf(full_path, sizeof(full_path), "icon\\%s", icon_file_name);
+    if (GetFileAttributesA(full_path) != INVALID_FILE_ATTRIBUTES) {
+        GLuint tex = SOIL_load_OGL_texture(full_path, SOIL_LOAD_AUTO, SOIL_CREATE_NEW_ID, 0);
+        if (tex != 0) {
+            glBindTexture(GL_TEXTURE_2D, tex);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+            glBindTexture(GL_TEXTURE_2D, 0);
+            return tex;
+        }
+    }
+
+    return 0;
+
+}
+
+// Однократная загрузка иконок
+static void fb_load_icons_once(Application * app) {
+    if (fb_icons_loaded) {
+        return;
+    }
+    fb_folder_tex = fb_load_icon_png(app, "folder.png");
+    fb_file_tex   = fb_load_icon_png(app, "file.png");
+    fb_icons_loaded = true;
+}
+
+// Освободить текстуры иконок (вызывается при завершении программы)
+void clear_file_browser_icons(void) {
+    if (fb_folder_tex != 0) {
+        glDeleteTextures(1, &fb_folder_tex);
+        fb_folder_tex = 0;
+    }
+    if (fb_file_tex != 0) {
+        glDeleteTextures(1, &fb_file_tex);
+        fb_file_tex = 0;
+    }
+    fb_icons_loaded = false;
+}
+
+// Нарисовать иконку поверх ячейки selectable (прозрачная PNG с UV 0..0); если PNG ещё нет — цветная заглушка
+static void fb_draw_icon(ImVec2 item_pos, GLuint tex_id, bool is_folder) {
+
+    ImDrawList * draw_list = igGetWindowDrawList();
+
+    float pad = 2.0f;
+    ImVec2 p_min = { item_pos.x + 3.0f, item_pos.y + pad };
+    ImVec2 p_max = { p_min.x + FB_ICON_SIZE, p_min.y + FB_ICON_SIZE };
+
+    if (tex_id != 0) {
+        ImTextureRef_c tex_ref = { NULL, (ImTextureID)(uintptr_t)tex_id };
+        ImU32 white = igColorConvertFloat4ToU32((ImVec4){1.0f, 1.0f, 1.0f, 1.0f});
+        ImDrawList_AddImage(draw_list, tex_ref, p_min, p_max, (ImVec2){0.0f, 0.0f}, (ImVec2){1.0f, 1.0f}, white);
+    } else {
+        // Заглушка до создания PNG: тёплый цвет для папки, серо-голубой для файла
+        ImU32 color = is_folder
+            ? igColorConvertFloat4ToU32((ImVec4){0.85f, 0.68f, 0.25f, 1.0f})
+            : igColorConvertFloat4ToU32((ImVec4){0.55f, 0.68f, 0.85f, 1.0f});
+        ImDrawList_AddRectFilled(draw_list, p_min, p_max, color, 2.0f, 0);
+    }
+
+}
 
 // Список имён (папок или файлов) для сортировки
 typedef struct FbNameList {
@@ -173,9 +267,10 @@ void draw_file_browser(Application * app) {
             }
         }
 
-        // Строка текущего пути под кнопкой
+        // Строка текущего пути под кнопкой — приглушённым цветом, чтобы визуально отличалась как второстепенная
+        igPushStyleColor_Vec4(ImGuiCol_Text, (ImVec4){0.55f, 0.55f, 0.55f, 1.0f});
         if (fb_at_drives_root) {
-            igText("This PC");
+            igTextWrapped("This PC");
         } else {
             char * path_utf8 = ansi_to_utf8(fb_current_dir);
             if (path_utf8 != NULL) {
@@ -183,6 +278,9 @@ void draw_file_browser(Application * app) {
                 free(path_utf8);
             }
         }
+        igPopStyleColor(1);
+
+        fb_load_icons_once(app);
 
         // Определить, какой файл сейчас открыт в программе (для выделения открытого файла)
         bool has_open_file_in_this_dir = false;
@@ -201,33 +299,51 @@ void draw_file_browser(Application * app) {
             }
         }
 
-        if (fb_at_drives_root) {
+        // Внешняя рамка списка (дочернее окно с бордером и собственным скроллом) + таблица для будущих колонок
+        ImVec2 frame_avail = igGetContentRegionAvail();
+        igBeginChild_Str("##fb_list_frame", frame_avail, ImGuiChildFlags_Borders, ImGuiWindowFlags_None);
 
-            // Показать список доступных дисков (C, D, E, F и т.д.)
-            DWORD drives = GetLogicalDrives();
-            for (int i = 0; i < 26; i++) {
-                if (!(drives & (1u << i))) {
-                    continue;
+        // Первая строка (TableRowBg) светлее, вторая (TableRowBgAlt) темнее — далее чередуются
+        igPushStyleColor_Vec4(ImGuiCol_TableRowBg,    (ImVec4){0.34f, 0.34f, 0.34f, 1.0f});
+        igPushStyleColor_Vec4(ImGuiCol_TableRowBgAlt, (ImVec4){0.24f, 0.24f, 0.24f, 1.0f});
+
+        if (igBeginTable("##fb_items_table", 1, ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingStretchSame, (ImVec2){0.0f, 0.0f}, 0)) {
+
+            igTableSetupColumn("Name", ImGuiTableColumnFlags_WidthStretch, 1.0f, 0);
+
+            if (fb_at_drives_root) {
+
+                // Показать список доступных дисков (C, D, E, F и т.д.) с иконками папки
+                DWORD drives = GetLogicalDrives();
+                for (int i = 0; i < 26; i++) {
+                    if (!(drives & (1u << i))) {
+                        continue;
+                    }
+
+                    char drive_root[4] = { (char)('A' + i), ':', '\\', '\0' };
+                    if (GetDriveTypeA(drive_root) == DRIVE_NO_ROOT_DIR) {
+                        continue;
+                    }
+
+                    char label[64];
+                    snprintf(label, sizeof(label), "    %c:##fb_drive_%d", (char)('A' + i), i);
+
+                    igTableNextRow(0, 0.0f);
+                    igTableSetColumnIndex(0);
+                    ImVec2 item_pos = igGetCursorScreenPos();
+
+                    if (igSelectable_Bool(label, false, ImGuiSelectableFlags_SpanAllColumns, (ImVec2){0.0f, 0.0f})) {
+                        fb_current_dir[0] = (char)('A' + i);
+                        fb_current_dir[1] = ':';
+                        fb_current_dir[2] = '\\';
+                        fb_current_dir[3] = '\0';
+                        fb_at_drives_root = false;
+                    }
+
+                    fb_draw_icon(item_pos, fb_folder_tex, true);
                 }
 
-                char drive_root[4] = { (char)('A' + i), ':', '\\', '\0' };
-                if (GetDriveTypeA(drive_root) == DRIVE_NO_ROOT_DIR) {
-                    continue;
-                }
-
-                char label[32];
-                snprintf(label, sizeof(label), "%c:##fb_drive_%d", (char)('A' + i), i);
-
-                if (igSelectable_Bool(label, false, ImGuiSelectableFlags_None, (ImVec2){0.0f, 0.0f})) {
-                    fb_current_dir[0] = (char)('A' + i);
-                    fb_current_dir[1] = ':';
-                    fb_current_dir[2] = '\\';
-                    fb_current_dir[3] = '\0';
-                    fb_at_drives_root = false;
-                }
-            }
-
-        } else {
+            } else {
 
             // Получить содержимое текущей папки через Win32 FindFirstFile/FindNextFile
             FbNameList folders = { NULL, 0, 0 };
@@ -264,56 +380,75 @@ void draw_file_browser(Application * app) {
             qsort(folders.items, (size_t)folders.count, sizeof(char*), fb_name_compare);
             qsort(files.items,   (size_t)files.count,   sizeof(char*), fb_name_compare);
 
-            // 1. Папки
-            for (int i = 0; i < folders.count; i++) {
-                const char * folder_name = folders.items[i];
-                char * name_utf8 = ansi_to_utf8(folder_name);
-                char label[2048];
-                snprintf(label, sizeof(label), "%s##fb_folder_%d", (name_utf8 != NULL) ? name_utf8 : folder_name, i);
+                // 1. Папки
+                for (int i = 0; i < folders.count; i++) {
+                    const char * folder_name = folders.items[i];
+                    char * name_utf8 = ansi_to_utf8(folder_name);
+                    char label[2048];
+                    snprintf(label, sizeof(label), "    %s##fb_folder_%d", (name_utf8 != NULL) ? name_utf8 : folder_name, i);
 
-                if (igSelectable_Bool(label, false, ImGuiSelectableFlags_None, (ImVec2){0.0f, 0.0f})) {
-                    size_t cur_len = strlen(fb_current_dir);
-                    size_t name_len = strlen(folder_name);
-                    if (cur_len + name_len + 2 <= sizeof(fb_current_dir)) {
-                        memcpy(fb_current_dir + cur_len, folder_name, name_len);
-                        fb_current_dir[cur_len + name_len] = '\\';
-                        fb_current_dir[cur_len + name_len + 1] = '\0';
+                    igTableNextRow(0, 0.0f);
+                    igTableSetColumnIndex(0);
+                    ImVec2 item_pos = igGetCursorScreenPos();
+
+                    if (igSelectable_Bool(label, false, ImGuiSelectableFlags_SpanAllColumns, (ImVec2){0.0f, 0.0f})) {
+                        size_t cur_len = strlen(fb_current_dir);
+                        size_t name_len = strlen(folder_name);
+                        if (cur_len + name_len + 2 <= sizeof(fb_current_dir)) {
+                            memcpy(fb_current_dir + cur_len, folder_name, name_len);
+                            fb_current_dir[cur_len + name_len] = '\\';
+                            fb_current_dir[cur_len + name_len + 1] = '\0';
+                        }
                     }
+
+                    fb_draw_icon(item_pos, fb_folder_tex, true);
+
+                    if (name_utf8 != NULL) free(name_utf8);
                 }
 
-                if (name_utf8 != NULL) free(name_utf8);
-            }
+                // 2. Файлы *.ogf
+                for (int i = 0; i < files.count; i++) {
+                    const char * file_name = files.items[i];
+                    char * name_utf8 = ansi_to_utf8(file_name);
+                    char label[2048];
+                    snprintf(label, sizeof(label), "    %s##fb_file_%d", (name_utf8 != NULL) ? name_utf8 : file_name, i);
 
-            // 2. Файлы *.ogf
-            for (int i = 0; i < files.count; i++) {
-                const char * file_name = files.items[i];
-                char * name_utf8 = ansi_to_utf8(file_name);
-                char label[2048];
-                snprintf(label, sizeof(label), "%s##fb_file_%d", (name_utf8 != NULL) ? name_utf8 : file_name, i);
+                    bool is_selected = (has_open_file_in_this_dir && open_file_name != NULL && fb_str_icmp(open_file_name, file_name) == 0);
 
-                bool is_selected = (has_open_file_in_this_dir && open_file_name != NULL && fb_str_icmp(open_file_name, file_name) == 0);
+                    igTableNextRow(0, 0.0f);
+                    igTableSetColumnIndex(0);
+                    ImVec2 item_pos = igGetCursorScreenPos();
 
-                if (igSelectable_Bool(label, is_selected, ImGuiSelectableFlags_None, (ImVec2){0.0f, 0.0f})) {
-                    char full_path[32768];
-                    size_t cur_len = strlen(fb_current_dir);
-                    size_t name_len = strlen(file_name);
-                    if (cur_len + name_len + 1 <= sizeof(full_path)) {
-                        memcpy(full_path, fb_current_dir, cur_len);
-                        memcpy(full_path + cur_len, file_name, name_len);
-                        full_path[cur_len + name_len] = '\0';
+                    if (igSelectable_Bool(label, is_selected, ImGuiSelectableFlags_SpanAllColumns, (ImVec2){0.0f, 0.0f})) {
+                        char full_path[32768];
+                        size_t cur_len = strlen(fb_current_dir);
+                        size_t name_len = strlen(file_name);
+                        if (cur_len + name_len + 1 <= sizeof(full_path)) {
+                            memcpy(full_path, fb_current_dir, cur_len);
+                            memcpy(full_path + cur_len, file_name, name_len);
+                            full_path[cur_len + name_len] = '\0';
 
-                        // Открыть файл в программе (прежний файл закроется внутри open_ogf_file_path)
-                        open_ogf_file_path(app, full_path);
+                            // Открыть файл в программе (прежний файл закроется внутри open_ogf_file_path)
+                            open_ogf_file_path(app, full_path);
+                        }
                     }
+
+                    fb_draw_icon(item_pos, fb_file_tex, false);
+
+                    if (name_utf8 != NULL) free(name_utf8);
                 }
 
-                if (name_utf8 != NULL) free(name_utf8);
+                fb_list_free(&folders);
+                fb_list_free(&files);
+
             }
 
-            fb_list_free(&folders);
-            fb_list_free(&files);
+            igEndTable();
 
         }
+
+        igPopStyleColor(2);
+        igEndChild();
 
     }
 

@@ -287,3 +287,18 @@ foreach(COPY_FILE IN LISTS COPY_GLSL)
         VERBATIM
     )
 endforeach()
+
+# копирование png-иконок File Browser (если файлы уже созданы)
+set(ICON_FILE_PNG    "${CMAKE_SOURCE_DIR}/icon/file.png")
+set(ICON_FOLDER_PNG  "${CMAKE_SOURCE_DIR}/icon/folder.png")
+foreach(ICON_PNG IN ITEMS ${ICON_FILE_PNG} ${ICON_FOLDER_PNG})
+    if(EXISTS "${ICON_PNG}")
+        cmake_path(GET ICON_PNG FILENAME ICON_PNG_NAME)
+        add_custom_command(TARGET xr_viewer POST_BUILD
+            COMMAND ${CMAKE_COMMAND} -E make_directory      "$<TARGET_FILE_DIR:xr_viewer>/icon"
+            COMMAND ${CMAKE_COMMAND} -E echo                "Copy: ${ICON_PNG_NAME} in $<TARGET_FILE_DIR:xr_viewer>/icon"
+            COMMAND ${CMAKE_COMMAND} -E copy_if_different   "${ICON_PNG}" "$<TARGET_FILE_DIR:xr_viewer>/icon/${ICON_PNG_NAME}"
+            VERBATIM
+        )
+    endif()
+endforeach()
