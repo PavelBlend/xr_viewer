@@ -114,8 +114,10 @@ static char fb_current_dir[32768];      // Текущий каталог в ANSI
 static bool fb_at_drives_root = false;  // Режим отображения списка дисков (уровень выше корней C:\, D:\ и т.д.)
 static bool fb_initialized   = false;
 
-// Явное состояние выделения: имя выбранного файла или пустая строка (ноль выделений). Одновременно выбран максимум один файл.
+// Явное состояние выделения: имя выбранного файла/папки или пустая строка (ноль выделений).
+// Одновременно выбран либо один файл, либо одна папка (одна из строк пустая).
 static char fb_selected_file[512] = "";
+static char fb_selected_folder[512] = "";
 
 static void fb_list_add(FbNameList * list, const char * name) {
     if (list->count >= list->cap) {
@@ -222,6 +224,64 @@ static void fb_open_file(Application * app, const char * file_name) {
     }
 }
 
+// Сбросить выделение в списке (папка и файл не выбраны)
+static void fb_clear_selection(void) {
+    fb_selected_file[0] = '\0';
+    fb_selected_folder[0] = '\0';
+}
+
+// Перейти в родительскую папку (а выше корня диска — к списку дисков), как кнопка Preview Folder
+static void fb_go_preview_folder(void) {
+    // При смене каталога выделение сбрасывается
+    fb_clear_selection();
+
+    if (!fb_at_drives_root) {
+        char tmp[32768];
+        strncpy(tmp, fb_current_dir, sizeof(tmp) - 1);
+        tmp[sizeof(tmp) - 1] = '\0';
+
+        size_t len = strlen(tmp);
+        while (len > 0 && tmp[len - 1] == '\\') {
+            tmp[--len] = '\0';
+        }
+
+        if (len <= 2) {
+            // Были в корне диска (например, D:\ -> D:) — показать список дисков
+            fb_at_drives_root = true;
+            fb_current_dir[0] = '\0';
+        } else {
+            char * sep = strrchr(tmp, '\\');
+            if (sep != NULL) {
+                sep[1] = '\0';
+                strncpy(fb_current_dir, tmp, sizeof(fb_current_dir) - 1);
+                fb_current_dir[sizeof(fb_current_dir) - 1] = '\0';
+            } else {
+                fb_at_drives_root = true;
+                fb_current_dir[0] = '\0';
+            }
+        }
+    }
+}
+
+// Зайти в подпапку текущего каталога по её имени (как при клике ЛКМ по папке)
+static void fb_enter_folder(const char * folder_name) {
+    // Скопировать имя заранее: сброс выделения обнуляет fb_selected_folder
+    char name[512];
+    strncpy(name, folder_name, sizeof(name) - 1);
+    name[sizeof(name) - 1] = '\0';
+
+    size_t cur_len = strlen(fb_current_dir);
+    size_t name_len = strlen(name);
+    if (cur_len + name_len + 2 <= sizeof(fb_current_dir)) {
+        memcpy(fb_current_dir + cur_len, name, name_len);
+        fb_current_dir[cur_len + name_len] = '\\';
+        fb_current_dir[cur_len + name_len + 1] = '\0';
+
+        // Перешли в новую папку — выделения ноль
+        fb_clear_selection();
+    }
+}
+
 // Отрисовать окно File Browser
 void draw_file_browser(Application * app) {
 
@@ -231,7 +291,7 @@ void draw_file_browser(Application * app) {
 
     // При первом показе открыть папку открываемой модели (argv[1]) и выбрать сам открытый файл
     if (!fb_initialized) {
-        fb_selected_file[0] = '\0';
+        fb_clear_selection();
 
         if (app->file_path != NULL && app->file_path[0] != '\0') {
             char abs_path[32768];
@@ -292,35 +352,12 @@ void draw_file_browser(Application * app) {
 
         // Верхняя кнопка перехода в родительскую папку (а выше корня диска — к списку дисков)
         if (igButton("Preview Folder", (ImVec2){0.0f, 0.0f})) {
-            // При смене каталога выделение сбрасывается до клика по файлу
-            fb_selected_file[0] = '\0';
+            fb_go_preview_folder();
+        }
 
-            if (!fb_at_drives_root) {
-                char tmp[32768];
-                strncpy(tmp, fb_current_dir, sizeof(tmp) - 1);
-                tmp[sizeof(tmp) - 1] = '\0';
-
-                size_t len = strlen(tmp);
-                while (len > 0 && tmp[len - 1] == '\\') {
-                    tmp[--len] = '\0';
-                }
-
-                if (len <= 2) {
-                    // Были в корне диска (например, D:\ -> D:) — показать список дисков
-                    fb_at_drives_root = true;
-                    fb_current_dir[0] = '\0';
-                } else {
-                    char * sep = strrchr(tmp, '\\');
-                    if (sep != NULL) {
-                        sep[1] = '\0';
-                        strncpy(fb_current_dir, tmp, sizeof(fb_current_dir) - 1);
-                        fb_current_dir[sizeof(fb_current_dir) - 1] = '\0';
-                    } else {
-                        fb_at_drives_root = true;
-                        fb_current_dir[0] = '\0';
-                    }
-                }
-            }
+        // Backspace — то же, что и кнопка Preview Folder
+        if (!igGetIO_Nil()->WantTextInput && igIsKeyPressed_Bool(ImGuiKey_Backspace, false)) {
+            fb_go_preview_folder();
         }
 
         fb_load_icons_once(app);
@@ -359,7 +396,7 @@ void draw_file_browser(Application * app) {
                     ImVec2 item_pos = igGetCursorScreenPos();
 
                     if (igSelectable_Bool(label, false, ImGuiSelectableFlags_SpanAllColumns, (ImVec2){0.0f, 0.0f})) {
-                        fb_selected_file[0] = '\0';
+                        fb_clear_selection();
                         fb_current_dir[0] = (char)('A' + i);
                         fb_current_dir[1] = ':';
                         fb_current_dir[2] = '\\';
@@ -407,41 +444,67 @@ void draw_file_browser(Application * app) {
             qsort(folders.items, (size_t)folders.count, sizeof(char*), fb_name_compare);
             qsort(files.items,   (size_t)files.count,   sizeof(char*), fb_name_compare);
 
-            // В пустой папке или папке только с папками (либо если выбранного файла тут больше нет) выделений ноль
+            // Если выбранного файла или папки в этой папке больше нет — выделение сбрасывается
             if (!fb_list_contains(&files, fb_selected_file)) {
                 fb_selected_file[0] = '\0';
             }
+            if (!fb_list_contains(&folders, fb_selected_folder)) {
+                fb_selected_folder[0] = '\0';
+            }
 
-            // Листать .ogf файлы стрелками вверх/вниз и сразу открывать выбранный файл
+            // Enter — зайти в выбранную папку (как при клике ЛКМ по ней)
+            if (!igGetIO_Nil()->WantTextInput && fb_selected_folder[0] != '\0'
+                && (igIsKeyPressed_Bool(ImGuiKey_Enter, false) || igIsKeyPressed_Bool(ImGuiKey_KeypadEnter, false))) {
+                fb_enter_folder(fb_selected_folder);
+            }
+
+            // Стрелки вверх/вниз перемещают выделение по общему списку (папки, затем файлы):
+            // на папке — только выделяют её, на файле — выделяют и сразу открывают его
             bool fb_scroll_to_selected = false;
-            if (!igGetIO_Nil()->WantTextInput && files.count > 0) {
+            int total_count = folders.count + files.count;
+            if (!igGetIO_Nil()->WantTextInput && total_count > 0) {
                 bool key_up   = igIsKeyPressed_Bool(ImGuiKey_UpArrow, true);
                 bool key_down = igIsKeyPressed_Bool(ImGuiKey_DownArrow, true);
 
                 if (key_up || key_down) {
                     int sel_idx = -1;
-                    for (int i = 0; i < files.count; i++) {
-                        if (fb_str_icmp(files.items[i], fb_selected_file) == 0) {
-                            sel_idx = i;
-                            break;
+                    if (fb_selected_folder[0] != '\0') {
+                        for (int i = 0; i < folders.count; i++) {
+                            if (fb_str_icmp(folders.items[i], fb_selected_folder) == 0) {
+                                sel_idx = i;
+                                break;
+                            }
+                        }
+                    } else if (fb_selected_file[0] != '\0') {
+                        for (int i = 0; i < files.count; i++) {
+                            if (fb_str_icmp(files.items[i], fb_selected_file) == 0) {
+                                sel_idx = folders.count + i;
+                                break;
+                            }
                         }
                     }
 
                     int new_idx = sel_idx;
                     if (sel_idx < 0) {
-                        new_idx = key_down ? 0 : files.count - 1;
+                        new_idx = key_down ? 0 : total_count - 1;
                     } else {
                         new_idx = sel_idx + (key_down ? 1 : -1);
                         if (new_idx < 0) new_idx = 0;
-                        if (new_idx >= files.count) new_idx = files.count - 1;
+                        if (new_idx >= total_count) new_idx = total_count - 1;
                     }
 
-                    // Открываем файл только если выделение действительно изменилось
+                    // Меняем выделение только если индекс действительно изменился
                     if (new_idx != sel_idx) {
-                        const char * name = files.items[new_idx];
-                        strncpy(fb_selected_file, name, sizeof(fb_selected_file) - 1);
-                        fb_selected_file[sizeof(fb_selected_file) - 1] = '\0';
-                        fb_open_file(app, name);
+                        fb_clear_selection();
+                        if (new_idx < folders.count) {
+                            strncpy(fb_selected_folder, folders.items[new_idx], sizeof(fb_selected_folder) - 1);
+                            fb_selected_folder[sizeof(fb_selected_folder) - 1] = '\0';
+                        } else {
+                            const char * name = files.items[new_idx - folders.count];
+                            strncpy(fb_selected_file, name, sizeof(fb_selected_file) - 1);
+                            fb_selected_file[sizeof(fb_selected_file) - 1] = '\0';
+                            fb_open_file(app, name);
+                        }
                         fb_scroll_to_selected = true;
                     }
                 }
@@ -454,21 +517,30 @@ void draw_file_browser(Application * app) {
                     char label[2048];
                     snprintf(label, sizeof(label), "    %s##fb_folder_%d", (name_utf8 != NULL) ? name_utf8 : folder_name, i);
 
+                    bool is_selected = (fb_selected_folder[0] != '\0' && fb_str_icmp(fb_selected_folder, folder_name) == 0);
+
                     igTableNextRow(0, 0.0f);
                     igTableSetColumnIndex(0);
                     ImVec2 item_pos = igGetCursorScreenPos();
 
-                    if (igSelectable_Bool(label, false, ImGuiSelectableFlags_SpanAllColumns, (ImVec2){0.0f, 0.0f})) {
-                        // Перешли в новую папку — выделения ноль, пока не кликнут на файл
-                        fb_selected_file[0] = '\0';
+                    if (is_selected) {
+                        igPushStyleColor_Vec4(ImGuiCol_Header,        (ImVec4){0.75f, 0.75f, 0.75f, 1.0f});
+                        igPushStyleColor_Vec4(ImGuiCol_HeaderHovered, (ImVec4){0.75f, 0.75f, 0.75f, 1.0f});
+                        igPushStyleColor_Vec4(ImGuiCol_HeaderActive,  (ImVec4){0.75f, 0.75f, 0.75f, 1.0f});
+                    }
 
-                        size_t cur_len = strlen(fb_current_dir);
-                        size_t name_len = strlen(folder_name);
-                        if (cur_len + name_len + 2 <= sizeof(fb_current_dir)) {
-                            memcpy(fb_current_dir + cur_len, folder_name, name_len);
-                            fb_current_dir[cur_len + name_len] = '\\';
-                            fb_current_dir[cur_len + name_len + 1] = '\0';
-                        }
+                    bool clicked = igSelectable_Bool(label, is_selected, ImGuiSelectableFlags_SpanAllColumns, (ImVec2){0.0f, 0.0f});
+
+                    if (is_selected && fb_scroll_to_selected) {
+                        igSetScrollHereY(0.5f);
+                    }
+
+                    if (is_selected) {
+                        igPopStyleColor(3);
+                    }
+
+                    if (clicked) {
+                        fb_enter_folder(folder_name);
                     }
 
                     fb_draw_icon(item_pos, fb_folder_tex, true);
@@ -508,6 +580,7 @@ void draw_file_browser(Application * app) {
 
                     if (clicked) {
                         // Выделить только этот один файл (старый выбор заменяется, двойного выделения быть не может)
+                        fb_clear_selection();
                         strncpy(fb_selected_file, file_name, sizeof(fb_selected_file) - 1);
                         fb_selected_file[sizeof(fb_selected_file) - 1] = '\0';
 
