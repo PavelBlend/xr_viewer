@@ -5,4 +5,5 @@
 *.o
 *.blend
 !icon.blend
+!file_browser_icons.blend
 build
