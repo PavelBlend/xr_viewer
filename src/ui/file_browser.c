@@ -359,14 +359,14 @@ void draw_file_browser(Application * app) {
 
     if (igBegin("File Browser", &show_file_browser_window, ImGuiWindowFlags_None)) {
 
-        // Строка текущего пути под кнопкой — приглушённым цветом, чтобы визуально отличалась как второстепенная
+        // Строка текущего пути под кнопкой — приглушённым цветом, строго в одну строку без переноса
         igPushStyleColor_Vec4(ImGuiCol_Text, (ImVec4){0.3f, 0.3f, 0.3f, 1.0f});
         if (fb_at_drives_root) {
-            igTextWrapped("This PC");
+            igText("This PC");
         } else {
             char * path_utf8 = ansi_to_utf8(fb_current_dir);
             if (path_utf8 != NULL) {
-                igTextWrapped("%s", path_utf8);
+                igText("%s", path_utf8);
                 free(path_utf8);
             }
         }
