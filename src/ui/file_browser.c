@@ -92,7 +92,7 @@ static void fb_draw_icon(ImVec2 item_pos, GLuint tex_id, bool is_folder) {
 
     ImDrawList * draw_list = igGetWindowDrawList();
 
-    ImVec2 p_min = { item_pos.x + 3.0f, item_pos.y - 2.0f };
+    ImVec2 p_min = { item_pos.x + 1.0f, item_pos.y - 2.0f };
     ImVec2 p_max = { p_min.x + FB_ICON_SIZE, p_min.y + FB_ICON_SIZE };
 
     if (tex_id != 0) {
@@ -396,8 +396,9 @@ void draw_file_browser(Application * app) {
         igPushStyleColor_Vec4(ImGuiCol_TableRowBg,    (ImVec4){0.50f, 0.50f, 0.50f, 1.0f});
         igPushStyleColor_Vec4(ImGuiCol_TableRowBgAlt, (ImVec4){0.45f, 0.45f, 0.45f, 1.0f});
 
-        if (igBeginTable("##fb_items_table", 1, ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingStretchSame, (ImVec2){0.0f, 0.0f}, 0)) {
+        if (igBeginTable("##fb_items_table", 2, ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingStretchProp, (ImVec2){0.0f, 0.0f}, 0)) {
 
+            igTableSetupColumn("Icon", ImGuiTableColumnFlags_WidthFixed, 22.0f, 0);
             igTableSetupColumn("Name", ImGuiTableColumnFlags_WidthStretch, 1.0f, 0);
 
             if (fb_at_drives_root) {
@@ -415,12 +416,16 @@ void draw_file_browser(Application * app) {
                     }
 
                     char label[64];
-                    snprintf(label, sizeof(label), "    %c:##fb_drive_%d", (char)('A' + i), i);
+                    snprintf(label, sizeof(label), "%c:##fb_drive_%d", (char)('A' + i), i);
 
                     igTableNextRow(0, 0.0f);
                     igTableSetColumnIndex(0);
                     ImVec2 item_pos = igGetCursorScreenPos();
 
+                    // Иконку рисуем в канале колонки 0 (фон selectable лежит в нижнем фоновом канале таблицы)
+                    fb_draw_icon(item_pos, fb_disk_tex, false);
+
+                    igTableSetColumnIndex(1);
                     if (igSelectable_Bool(label, false, ImGuiSelectableFlags_SpanAllColumns, (ImVec2){0.0f, 0.0f})) {
                         fb_clear_selection();
                         fb_current_dir[0] = (char)('A' + i);
@@ -429,8 +434,6 @@ void draw_file_browser(Application * app) {
                         fb_current_dir[3] = '\0';
                         fb_at_drives_root = false;
                     }
-
-                    fb_draw_icon(item_pos, fb_disk_tex, false);
                 }
 
             } else {
@@ -540,7 +543,7 @@ void draw_file_browser(Application * app) {
                     const char * folder_name = folders.items[i];
                     char * name_utf8 = ansi_to_utf8(folder_name);
                     char label[2048];
-                    snprintf(label, sizeof(label), "    %s##fb_folder_%d", (name_utf8 != NULL) ? name_utf8 : folder_name, i);
+                    snprintf(label, sizeof(label), "%s##fb_folder_%d", (name_utf8 != NULL) ? name_utf8 : folder_name, i);
 
                     bool is_selected = (fb_selected_folder[0] != '\0' && fb_str_icmp(fb_selected_folder, folder_name) == 0);
 
@@ -548,6 +551,10 @@ void draw_file_browser(Application * app) {
                     igTableSetColumnIndex(0);
                     ImVec2 item_pos = igGetCursorScreenPos();
 
+                    // Иконку рисуем в канале колонки 0 (фон selectable лежит в нижнем фоновом канале таблицы)
+                    fb_draw_icon(item_pos, fb_folder_tex, true);
+
+                    igTableSetColumnIndex(1);
                     if (is_selected) {
                         igPushStyleColor_Vec4(ImGuiCol_Header,        (ImVec4){0.75f, 0.75f, 0.75f, 1.0f});
                         igPushStyleColor_Vec4(ImGuiCol_HeaderHovered, (ImVec4){0.75f, 0.75f, 0.75f, 1.0f});
@@ -568,8 +575,6 @@ void draw_file_browser(Application * app) {
                         fb_enter_folder(folder_name);
                     }
 
-                    fb_draw_icon(item_pos, fb_folder_tex, true);
-
                     if (name_utf8 != NULL) free(name_utf8);
                 }
 
@@ -578,13 +583,18 @@ void draw_file_browser(Application * app) {
                     const char * file_name = files.items[i];
                     char * name_utf8 = ansi_to_utf8(file_name);
                     char label[2048];
-                    snprintf(label, sizeof(label), "    %s##fb_file_%d", (name_utf8 != NULL) ? name_utf8 : file_name, i);
+                    snprintf(label, sizeof(label), "%s##fb_file_%d", (name_utf8 != NULL) ? name_utf8 : file_name, i);
 
                     bool is_selected = (fb_selected_file[0] != '\0' && fb_str_icmp(fb_selected_file, file_name) == 0);
 
                     igTableNextRow(0, 0.0f);
                     igTableSetColumnIndex(0);
                     ImVec2 item_pos = igGetCursorScreenPos();
+
+                    // Иконку рисуем в канале колонки 0 (фон selectable лежит в нижнем фоновом канале таблицы)
+                    fb_draw_icon(item_pos, fb_file_tex, false);
+
+                    igTableSetColumnIndex(1);
 
                     // У выделенного файла фон ровно (0.75, 0.75, 0.75, 1.0) — светлее фона обычных строк
                     if (is_selected) {
@@ -611,8 +621,6 @@ void draw_file_browser(Application * app) {
 
                         fb_open_file(app, file_name);
                     }
-
-                    fb_draw_icon(item_pos, fb_file_tex, false);
 
                     if (name_utf8 != NULL) free(name_utf8);
                 }
