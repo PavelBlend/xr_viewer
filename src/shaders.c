@@ -215,6 +215,7 @@ void set_uniforms(Application * app) {
     app->render_ctx.useShadelessLoc     = glGetUniformLocation(app->render_ctx.ShaderProgram, "useShadeless");
     app->render_ctx.useTextureLoc       = glGetUniformLocation(app->render_ctx.ShaderProgram, "useTexture");
     app->render_ctx.useSmoothShadingLoc = glGetUniformLocation(app->render_ctx.ShaderProgram, "useSmoothShading");
+    app->render_ctx.ambientLoc          = glGetUniformLocation(app->render_ctx.ShaderProgram, "ambient");
     app->render_ctx.solidColorLoc   = glGetUniformLocation(app->render_ctx.ShaderProgram, "solidColor");
     app->render_ctx.lightDirLoc     = glGetUniformLocation(app->render_ctx.ShaderProgram, "lightDir");
 }

@@ -9,6 +9,7 @@ uniform sampler2D   gSampler;
 uniform bool        useShadeless;
 uniform bool        useTexture;
 uniform bool        useSmoothShading;
+uniform float       ambient;
 uniform vec3        solidColor;
 uniform vec3        lightDir;
 
@@ -26,7 +27,6 @@ void main() {
     }
     float ndotl = max(dot(n, lightDir), 0.0);
 
-    float ambient = 0.2;
     float brightness = ambient + (1.0 - ambient) * ndotl;
 
     /* use texture */

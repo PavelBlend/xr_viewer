@@ -58,6 +58,9 @@ typedef struct RenderContext {
     // сглаживание полигонов (true - smooth shading, false - flat shading)
     bool smooth_shading;
 
+    // равномерная подсветка модели независимо от источника света
+    float ambient;
+
     GLuint*     vao;
     GLuint*     vertex_buffers;
     GLuint*     index_buffers;
@@ -67,6 +70,7 @@ typedef struct RenderContext {
     GLint       useShadelessLoc;
     GLint       useTextureLoc;
     GLint       useSmoothShadingLoc;
+    GLint       ambientLoc;
     GLint       solidColorLoc;
     GLint       lightDirLoc;
     GLint       NavSolidColorLoc;

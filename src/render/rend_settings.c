@@ -12,6 +12,7 @@ void set_render_settings(Application * app) {
     render_ctx->shadeless       = false;
     render_ctx->use_textures    = true;
     render_ctx->smooth_shading  = true;
+    render_ctx->ambient         = 0.2f;
 
     // Установить параметры отсечения
     render_ctx->cull_face = true;

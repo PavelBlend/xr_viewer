@@ -29,6 +29,8 @@ void render_faces(RenderContext * render_ctx, OverlayContext * overlay_ctx) {
             glUniform1i(render_ctx->useSmoothShadingLoc, 0);
         }
 
+        glUniform1f(render_ctx->ambientLoc, render_ctx->ambient);
+
         for (uint32_t child_id=0; child_id<render_ctx->children_count; child_id++) {
 
             if (render_ctx->textures[child_id] && render_ctx->use_textures) {
