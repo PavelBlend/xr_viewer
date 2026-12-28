@@ -15,6 +15,7 @@ bool show_stats_window = false;
 bool show_shading_window = false;
 bool show_viewport_window = false;
 bool show_overlays_window = false;
+bool show_grid_window = false;
 bool show_navigation_window = false;
 bool show_theme_window = false;
 bool show_gui_theme_window = false;
@@ -43,6 +44,7 @@ float menu_bar_height = 0.0f;
 #include "stats_window.c"
 #include "shading_window.c"
 #include "overlays_window.c"
+#include "grid_window.c"
 #include "theme_window.c"
 #include "gui_theme_window.c"
 #include "spreadsheet_window.c"
@@ -175,6 +177,9 @@ void draw_ui(Application* app) {
 
     // Рисовать плавающее окно Overlays
     draw_overlays_window(app);
+
+    // Рисовать плавающее окно Grid
+    draw_grid_window(app);
 
     // Рисовать плавающее окно Theme
     draw_theme_window(app);

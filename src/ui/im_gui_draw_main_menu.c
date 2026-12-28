@@ -54,6 +54,10 @@ void draw_main_menu(Application* app) {
                 show_overlays_window = !show_overlays_window;
             }
 
+            if (igMenuItem_Bool("Grid", "", show_grid_window, true)) {
+                show_grid_window = !show_grid_window;
+            }
+
             if (igMenuItem_Bool("Theme", "", show_theme_window, true)) {
                 show_theme_window = !show_theme_window;
             }

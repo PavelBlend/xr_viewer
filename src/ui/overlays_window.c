@@ -13,7 +13,7 @@ void draw_overlays_window(Application * app) {
     OverlayContext * overlay_ctx = &app->overlay_ctx;
 
     // Окно можно перемещать, менять его размер и закрывать крестиком
-    igSetNextWindowSize((ImVec2){380.0f, 600.0f}, ImGuiCond_FirstUseEver);
+    igSetNextWindowSize((ImVec2){380.0f, 520.0f}, ImGuiCond_FirstUseEver);
     igSetNextWindowPos((ImVec2){400.0f, 80.0f}, ImGuiCond_FirstUseEver, (ImVec2){0.0f, 0.0f});
 
     if (igBegin("Overlays", &show_overlays_window, ImGuiWindowFlags_None)) {
@@ -126,31 +126,6 @@ void draw_overlays_window(Application * app) {
             igText("Navigation Center:");
             igTableSetColumnIndex(1);
             igCheckbox("##draw_navigation_center", &overlay_ctx->draw_navigation_center);
-
-            // Draw Grid
-            igTableNextRow(0, 0.0f);
-            igTableSetColumnIndex(0);
-            igText("Draw Grid:");
-            igTableSetColumnIndex(1);
-            igCheckbox("##draw_grid", &overlay_ctx->draw_grid);
-
-            // Grid Steps
-            igTableNextRow(0, 0.0f);
-            igTableSetColumnIndex(0);
-            igText("Grid Steps:");
-            igTableSetColumnIndex(1);
-            if (igDragInt("##grid_steps", &overlay_ctx->grid_steps, 1.0f, 1, 1000, "%d", 0)) {
-                generate_grid(app);
-            }
-
-            // Grid Size
-            igTableNextRow(0, 0.0f);
-            igTableSetColumnIndex(0);
-            igText("Grid Size:");
-            igTableSetColumnIndex(1);
-            if (igDragFloat("##grid_size", &overlay_ctx->grid_size, 1.0f, 0.1f, 100.0f, "%.2f", 0)) {
-                generate_grid(app);
-            }
 
             // Point Size
             igTableNextRow(0, 0.0f);
