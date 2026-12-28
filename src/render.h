@@ -55,6 +55,9 @@ typedef struct RenderContext {
     // отображать текстуры
     bool use_textures;
 
+    // сглаживание полигонов (true - smooth shading, false - flat shading)
+    bool smooth_shading;
+
     GLuint*     vao;
     GLuint*     vertex_buffers;
     GLuint*     index_buffers;
@@ -63,6 +66,7 @@ typedef struct RenderContext {
     GLuint      ShaderProgramNavCenter;
     GLint       useShadelessLoc;
     GLint       useTextureLoc;
+    GLint       useSmoothShadingLoc;
     GLint       solidColorLoc;
     GLint       lightDirLoc;
     GLint       NavSolidColorLoc;

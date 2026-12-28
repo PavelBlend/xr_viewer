@@ -12,7 +12,7 @@ void draw_shading_window(Application * app) {
     RenderContext * render_ctx = &app->render_ctx;
 
     // Окно можно перемещать, менять его размер и закрывать крестиком
-    igSetNextWindowSize((ImVec2){380.0f, 140.0f}, ImGuiCond_FirstUseEver);
+    igSetNextWindowSize((ImVec2){380.0f, 170.0f}, ImGuiCond_FirstUseEver);
     igSetNextWindowPos((ImVec2){400.0f, 80.0f}, ImGuiCond_FirstUseEver, (ImVec2){0.0f, 0.0f});
 
     if (igBegin("Shading", &show_shading_window, ImGuiWindowFlags_None)) {
@@ -35,6 +35,13 @@ void draw_shading_window(Application * app) {
             igText("Shadeless:");
             igTableSetColumnIndex(1);
             igCheckbox("##shadeless", &render_ctx->shadeless);
+
+            // Smooth Shading
+            igTableNextRow(0, 0.0f);
+            igTableSetColumnIndex(0);
+            igText("Smooth Shading:");
+            igTableSetColumnIndex(1);
+            igCheckbox("##smooth_shading", &render_ctx->smooth_shading);
 
             // Закончить рисовать таблицу с параметрами
             igEndTable();

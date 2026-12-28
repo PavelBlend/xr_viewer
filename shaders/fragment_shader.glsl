@@ -3,15 +3,27 @@
 in  vec2    TexCoord0;
 out vec4    FragColor;
 in  vec3    Normal0;
+in  vec3    Position0;
 
 uniform sampler2D   gSampler;
 uniform bool        useShadeless;
 uniform bool        useTexture;
+uniform bool        useSmoothShading;
 uniform vec3        solidColor;
 uniform vec3        lightDir;
 
 void main() {
-    vec3 n = normalize(Normal0);
+    vec3 n;
+    if (useSmoothShading) {
+        n = normalize(Normal0);
+    } else {
+        // flat shading: нормаль грани из производных мировой позиции
+        n = normalize(cross(dFdx(Position0), dFdy(Position0)));
+        // ориентировать нормаль грани так же, как нормали вершин
+        if (dot(n, Normal0) < 0.0) {
+            n = -n;
+        }
+    }
     float ndotl = max(dot(n, lightDir), 0.0);
 
     float ambient = 0.2;

@@ -11,6 +11,7 @@ void set_render_settings(Application * app) {
     // Установить параметры шейдинга
     render_ctx->shadeless       = false;
     render_ctx->use_textures    = true;
+    render_ctx->smooth_shading  = true;
 
     // Установить параметры отсечения
     render_ctx->cull_face = true;
