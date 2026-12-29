@@ -1,5 +1,5 @@
 # ![xr_viewer](https://github.com/PavelBlend/xr_viewer/blob/master/icon/icon_32.png) X-Ray Viewer
-![screenshot](https://ap-pro.ru/uploads/monthly_2026_10/xr_viewer.png.82ec5f521bb099cc371bd6525f0c6519.png)
+<img width="802" height="632" alt="X-Ray Viewer" src="https://github.com/user-attachments/assets/476304b7-59d3-4cac-8441-7a88b023e09e"/>
 Программа для просмотра `*.ogf` 3D моделей из игры `STALKER`. Поддерживаются файлы версии `4` из `ТЧ`, `ЧН`, `ЗП` и из билдов новее `1865`.
 
 ## Использование
